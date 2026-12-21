@@ -151,10 +151,11 @@ local function HeadingOf(form)
 end
 
 local function RecipeReagents(form)
-  local out, highest, highestTop = {}, nil, nil
+  local out, highest, highestTop, lowest, lowestBottom, hasOptional = {}, nil, nil, nil, nil, false
   local basic = (Enum and Enum.CraftingReagentType and Enum.CraftingReagentType.Basic) or 1
   EachSlot(form, function(slot)
     local schematic = slot.reagentSlotSchematic
+    if schematic.reagentType ~= basic then hasOptional = true end
     if schematic.reagentType == basic and (schematic.quantityRequired or 0) > 0 then
       local ids = {}
       for _, r in ipairs(schematic.reagents or {}) do
@@ -163,17 +164,19 @@ local function RecipeReagents(form)
       if #ids > 0 then out[#out + 1] = { ids = ids, count = schematic.quantityRequired } end
       local top = slot.GetTop and slot:GetTop() or 0
       if not highest or top > highestTop then highest, highestTop = slot, top end
+      local bottom = slot.GetBottom and slot:GetBottom() or 0
+      if not lowest or bottom < lowestBottom then lowest, lowestBottom = slot, bottom end
     end
   end)
-  return out, highest
+  return out, highest, lowest, hasOptional
 end
 
 local function UpdateSourceLine(form)
   local fs = form.whatCraftSources
-  local text, anchorSlot
+  local text, anchorSlot, lastSlot, hasOptional
   if Config.REAGENT_SOURCES and IsEnchanting() then
     local reagents
-    reagents, anchorSlot = RecipeReagents(form)
+    reagents, anchorSlot, lastSlot, hasOptional = RecipeReagents(form)
     if #reagents > 0 and anchorSlot then
       local b = Stock.Breakdown(reagents, WhatCraft.GetDB(), WhatCraft.Context())
       text = Stock.FormatSources(b, function(key) return WhatCraft:T("SOURCE_" .. key) end, function(key, part)
@@ -191,8 +194,13 @@ local function UpdateSourceLine(form)
     form.whatCraftSources = fs
   end
   fs:ClearAllPoints()
+  form.whatCraftHasOptional = hasOptional
   local heading = HeadingOf(form)
-  if heading then
+  if hasOptional and lastSlot then
+    -- Room below the reagents: the "Optional ..." section follows.
+    fs:SetPoint("TOPLEFT", lastSlot.Text or lastSlot, "BOTTOMLEFT", 0, -2)
+    form.whatCraftPlacement = "below"
+  elseif heading then
     -- The heading's frame can be wider than its text; start after the measured text.
     fs:SetPoint("LEFT", heading, "LEFT", (heading:GetStringWidth() or 60) + 10, 0)
     form.whatCraftPlacement = "heading"
