@@ -147,7 +147,9 @@ local function UpdateSlot(slot)
       if r.itemID then ids[#ids + 1] = r.itemID end
     end
     local src = Stock.ReagentSources(ids, WhatCraft.GetDB(), WhatCraft.Context())
-    text = Stock.FormatSources(src, function(key) return WhatCraft:T("SOURCE_" .. key) end)
+    text = Stock.FormatSources(src, function(key) return WhatCraft:T("SOURCE_" .. key) end, function(key, part)
+      return "|c" .. (Config.SOURCE_COLORS[key] or Config.COLOR) .. part .. "|r"
+    end)
   end
   if not text then
     if fs then fs:Hide() end
@@ -160,7 +162,7 @@ local function UpdateSlot(slot)
     fs:SetJustifyH("LEFT")
     slot.whatCraftSources = fs
   end
-  fs:SetText("|c" .. Config.COLOR .. text .. "|r")
+  fs:SetText(text)
   fs:Show()
 end
 

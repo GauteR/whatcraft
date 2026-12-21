@@ -111,6 +111,8 @@ assert_eq(S.FormatSources(src, label), "bank 14 · alts 5", "format skips bags a
 db.settings.gbank = true
 src = S.ReagentSources({ 5, 6 }, db, { char = "Alice-Realm", guild = "Guild-Realm" })
 assert_eq(S.FormatSources(src, label), "bank 14 · alts 5 · gbank 30", "format includes enabled gbank")
+local paint = function(key, text) return "<" .. key .. ">" .. text .. "</>" end
+assert_eq(S.FormatSources(src, label, paint), "<bank>bank 14</> · <alts>alts 5</> · <gbank>gbank 30</>", "format paints each source")
 assert_eq(S.FormatSources({ bank = 0, alts = 0, gbank = 0, enabled = { bank = true, alts = true, gbank = true } }, label), nil, "nothing stored -> nil")
 
 if failures > 0 then

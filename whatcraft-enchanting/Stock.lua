@@ -98,10 +98,14 @@ function S.ReagentSources(ids, db, ctx)
 end
 
 -- "Bank 14 · Alts 5": enabled stored sources with stock (bags are shown by the game). nil if none.
-function S.FormatSources(src, label)
+-- `paint(key, text)` optionally wraps each part (used for per-source colors).
+function S.FormatSources(src, label, paint)
   local parts = {}
   for _, key in ipairs(SOURCES) do
-    if src.enabled[key] and (src[key] or 0) > 0 then parts[#parts + 1] = label(key) .. " " .. src[key] end
+    if src.enabled[key] and (src[key] or 0) > 0 then
+      local part = label(key) .. " " .. src[key]
+      parts[#parts + 1] = paint and paint(key, part) or part
+    end
   end
   if #parts == 0 then return nil end
   return table.concat(parts, " · ")
