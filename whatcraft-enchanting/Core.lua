@@ -16,6 +16,8 @@ function Core.ParseArg(text)
     return "source", first, v
   elseif first == "forget" and words[2] then
     return "forget", words[2]
+  elseif first == "debug" then
+    return "debug"
   elseif first == "scan" then
     return "scan"
   elseif first == "status" then
@@ -40,6 +42,7 @@ local L = function(...) return WhatCraft:T(...) end
 local sessionDB
 
 function WhatCraft.GetDB()
+  if WhatCraftDB == nil or type(WhatCraftDB) == "table" then WhatCraftDB = Stock.EnsureDB(WhatCraftDB) end
   if type(WhatCraftDB) ~= "table" then
     -- Lua fallback when SavedVariables are missing: session-only table.
     if not sessionDB then
@@ -48,7 +51,7 @@ function WhatCraft.GetDB()
     end
     return sessionDB
   end
-  return Stock.EnsureDB(WhatCraftDB)
+  return WhatCraftDB
 end
 
 function WhatCraft.Context()
@@ -93,6 +96,8 @@ local function Handle(args)
   elseif cmd == "forget" then
     if Stock.Forget(db, a) then Say(L("FORGOT", a)) else Say(L("FORGOT_MISSING", a)) end
     if WhatCraft.RefreshRecipes then WhatCraft.RefreshRecipes() end
+  elseif cmd == "debug" then
+    WhatCraft.Debug(Say)
   elseif cmd == "scan" then
     WhatCraft.Scanner.ScanBags()
     Say(L("SCANNED"))
@@ -109,3 +114,29 @@ f:SetScript("OnEvent", function()
   WhatCraft.Dispatch.Register(Config.MODULE, Handle)
   WhatCraft.Dispatch.Install()
 end)
+
+-- Prints which trade skill / profession APIs and frames this client has.
+function WhatCraft.Debug(say)
+  local function has(name) return _G[name] ~= nil and "yes" or "no" end
+  for _, n in ipairs({ "GetTradeSkillLine", "GetTradeSkillNumReagents", "GetTradeSkillReagentItemLink",
+    "TradeSkillFrame", "TradeSkillFrame_Update", "TradeSkillSkill1", "ProfessionsFrame", "CraftFrame",
+    "GetCraftNumReagents", "C_TradeSkillUI" }) do
+    say(n .. ": " .. has(n))
+  end
+  if C_TradeSkillUI then
+    local fns = {}
+    for k, v in pairs(C_TradeSkillUI) do
+      if type(v) == "function" and (k:find("Recipe") or k:find("Line") or k:find("Profession")) then fns[#fns + 1] = k end
+    end
+    table.sort(fns)
+    say("C_TradeSkillUI: " .. table.concat(fns, ", "))
+  end
+  local line = GetTradeSkillLine and GetTradeSkillLine()
+  say("GetTradeSkillLine() = " .. tostring(line))
+  local info = C_TradeSkillUI and C_TradeSkillUI.GetBaseProfessionInfo and C_TradeSkillUI.GetBaseProfessionInfo()
+  if info then say("BaseProfessionInfo.professionName = " .. tostring(info.professionName)) end
+  local db = WhatCraft.GetDB()
+  local n = 0
+  for _ in pairs(db.characters[WhatCraft.Context().char] and db.characters[WhatCraft.Context().char].bags or {}) do n = n + 1 end
+  say("own bag item kinds stored: " .. n)
+end
