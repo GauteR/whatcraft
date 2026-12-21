@@ -20,7 +20,7 @@ See how many times each **Enchanting** recipe can be crafted from the materials 
 
 ## Settings
 
-Esc > Options > AddOns > WhatCraft: Enchanting: choose sources, toggle the display, and manage stored characters.
+Esc > Options > AddOns > WhatCraft: Enchanting: choose which sources are counted and manage stored characters.
 
 ## Commands
 

@@ -56,11 +56,6 @@ function S.EnsureDB(db)
   for _, key in ipairs(SOURCES) do
     if db.settings[key] == nil then db.settings[key] = defaults[key] and true or false end
   end
-  -- Display settings: the Config flag can switch the reagent line off for everyone.
-  if db.settings.rowCount == nil then db.settings.rowCount = true end
-  if db.settings.reagentLine == nil then
-    db.settings.reagentLine = not (WhatCraft.Config and WhatCraft.Config.REAGENT_SOURCES == false)
-  end
   return db
 end
 

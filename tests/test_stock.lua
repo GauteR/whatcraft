@@ -129,12 +129,6 @@ local merged = S.MergeTabs({ [1] = { [5] = 2 }, [3] = { [5] = 1, [6] = 4 } })
 assert_eq(merged[5], 3, "MergeTabs sums across tabs")
 assert_eq(merged[6], 4, "MergeTabs unions items")
 
--- Display settings default on, keep user values
-local d = S.EnsureDB({})
-assert_eq(d.settings.rowCount, true, "rowCount default on")
-assert_eq(d.settings.reagentLine, true, "reagentLine default on")
-assert_eq(S.EnsureDB({ settings = { rowCount = false } }).settings.rowCount, false, "rowCount user value kept")
-
 -- Rows for the options page: stored characters and guilds
 local rdb = S.EnsureDB({})
 rdb.characters["Bob-Realm"] = { bags = { [1] = 1, [2] = 1 }, bank = { [3] = 1 }, updated = 70 }

@@ -192,13 +192,6 @@ function Options:Initialize()
   end
   y = y - 8
 
-  y = AddSectionHeader(content, T("OPTIONS_SECTION_DISPLAY"), y)
-  y = AddCheckRow(panel, content, T("OPTIONS_LABEL_ROW_COUNT"), "OPTIONS_TIP_ROW_COUNT_TITLE",
-    "OPTIONS_TIP_ROW_COUNT_BODY", "rowCount", y)
-  y = AddCheckRow(panel, content, T("OPTIONS_LABEL_REAGENT_LINE"), "OPTIONS_TIP_REAGENT_LINE_TITLE",
-    "OPTIONS_TIP_REAGENT_LINE_BODY", "reagentLine", y)
-  y = y - 8
-
   y = AddSectionHeader(content, T("OPTIONS_SECTION_DATA"), y)
   panel.dataTop = y
   panel.noData = content:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
