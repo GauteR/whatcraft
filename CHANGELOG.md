@@ -4,3 +4,29 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-12-21
+
+### Added
+
+- row shows extra crafts from stored sources beyond bags
+- hook the Professions window (ProfessionsFrame) instead of classic TradeSkill API
+- scaffold WhatCraft: Enchanting
+
+### Changed
+
+- bump to v1.0.0
+- Enchanting - reagent source line, guild bank, Options page (#1)
+- trace switch and late rescan for bank changes
+- debug reagent schematic for visible recipes
+- debug dump of Professions window structure
+
+### Fixed
+
+- do not overwrite stored bags/bank with an unreadable (empty) read at logout
+- hide own count when the native count already shows it
+- rescan bags and bank on bank slot events, coalesced
+- draw craftable count as separate row text so truncation cannot clip it
+- tolerate Professions row field names, dump row data in debug
+- persist WhatCraftDB, add debug command
+- use GUILDBANKBAGSLOTS_CHANGED, tolerate unknown events
