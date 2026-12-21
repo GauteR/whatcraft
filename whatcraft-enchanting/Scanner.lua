@@ -114,19 +114,28 @@ local function Refresh()
 end
 
 if CreateFrame and Config() and Config().ENABLED then
-  local bankOpen = false
+  local bankOpen, pending = false, false
   local f = CreateFrame("Frame")
   for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_LOGOUT", "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED",
-    "GUILDBANKFRAME_OPENED", "GUILDBANKBAGSLOTS_CHANGED" }) do
+    "GUILDBANKFRAME_OPENED", "GUILDBANKBAGSLOTS_CHANGED", "PLAYERBANKSLOTS_CHANGED",
+    "PLAYERBANKBAGSLOTS_CHANGED", "BAG_UPDATE" }) do
     pcall(f.RegisterEvent, f, e) -- unknown events must not break the addon
   end
   f:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_LOGIN" or event == "PLAYER_LOGOUT" then
       Scanner.ScanBags()
-    elseif event == "BAG_UPDATE_DELAYED" then
-      Scanner.ScanBags()
-      if bankOpen then Scanner.ScanBank() end
-      Refresh()
+    elseif event == "BAG_UPDATE_DELAYED" or event == "BAG_UPDATE" or event == "PLAYERBANKSLOTS_CHANGED"
+      or event == "PLAYERBANKBAGSLOTS_CHANGED" then
+      -- Bag and bank moves fire several events at once; rescan once, shortly after.
+      if not pending then
+        pending = true
+        C_Timer.After(0.2, function()
+          pending = false
+          Scanner.ScanBags()
+          if bankOpen then Scanner.ScanBank() end
+          Refresh()
+        end)
+      end
     elseif event == "BANKFRAME_OPENED" then
       bankOpen = true
       Scanner.ScanBags()
