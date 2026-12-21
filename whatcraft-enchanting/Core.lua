@@ -16,6 +16,8 @@ function Core.ParseArg(text)
     return "source", first, v
   elseif first == "forget" and words[2] then
     return "forget", words[2]
+  elseif first == "trace" then
+    return "trace"
   elseif first == "debug" then
     return "debug"
   elseif first == "scan" then
@@ -96,6 +98,9 @@ local function Handle(args)
   elseif cmd == "forget" then
     if Stock.Forget(db, a) then Say(L("FORGOT", a)) else Say(L("FORGOT_MISSING", a)) end
     if WhatCraft.RefreshRecipes then WhatCraft.RefreshRecipes() end
+  elseif cmd == "trace" then
+    WhatCraft.trace = not WhatCraft.trace
+    Say("trace " .. (WhatCraft.trace and L("ON") or L("OFF")))
   elseif cmd == "debug" then
     WhatCraft.Debug(Say)
     WhatCraft.DebugFrames(Say)

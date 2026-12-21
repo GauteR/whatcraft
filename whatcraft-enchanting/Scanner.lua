@@ -109,6 +109,16 @@ local function QueryGuildTabs()
   end
 end
 
+local function Count(t)
+  local n = 0
+  for _ in pairs(t or {}) do n = n + 1 end
+  return n
+end
+
+local function Trace(msg)
+  if WhatCraft.trace then DEFAULT_CHAT_FRAME:AddMessage("|cffa335eeWhatCraft|r trace: " .. msg) end
+end
+
 local function Refresh()
   if WhatCraft.RefreshRecipes then WhatCraft.RefreshRecipes() end
 end
@@ -127,21 +137,27 @@ if CreateFrame and Config() and Config().ENABLED then
     elseif event == "BAG_UPDATE_DELAYED" or event == "BAG_UPDATE" or event == "PLAYERBANKSLOTS_CHANGED"
       or event == "PLAYERBANKBAGSLOTS_CHANGED" then
       -- Bag and bank moves fire several events at once; rescan once, shortly after.
+      Trace(event .. " bankOpen=" .. tostring(bankOpen))
       if not pending then
         pending = true
-        C_Timer.After(0.2, function()
-          pending = false
+        local function rescan(tag)
           Scanner.ScanBags()
           if bankOpen then Scanner.ScanBank() end
+          local rec = CharRecord()
+          Trace(tag .. " bags=" .. Count(rec.bags) .. " bank=" .. Count(rec.bank) .. " kinds")
           Refresh()
-        end)
+        end
+        C_Timer.After(0.2, function() pending = false rescan("scan") end)
+        C_Timer.After(1.0, function() rescan("late scan") end) -- bank slots can settle after the events
       end
     elseif event == "BANKFRAME_OPENED" then
       bankOpen = true
+      Trace("BANKFRAME_OPENED")
       Scanner.ScanBags()
       Scanner.ScanBank()
       Refresh()
     elseif event == "BANKFRAME_CLOSED" then
+      Trace("BANKFRAME_CLOSED")
       bankOpen = false -- freeze: the bank is unreadable when closed
     elseif event == "GUILDBANKFRAME_OPENED" then
       if WhatCraft.GetDB().settings.gbank then QueryGuildTabs() end
