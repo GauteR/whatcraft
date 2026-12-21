@@ -137,9 +137,21 @@ local function EachSlot(form, fn)
 end
 
 -- One line for the whole recipe: crafts per stored source, each counted only when that source
--- covers every reagent (a lone reagent never counts as a craft). Placed under the lowest reagent slot.
+-- covers every reagent (a lone reagent never counts as a craft). Placed on the "Reagents:" heading row;
+-- below the reagents there is no free space (the "To Craft" text follows directly).
+local function HeadingOf(form)
+  local wanted = SPELL_REAGENTS or "Reagents:"
+  local function isHeading(r)
+    return r and r.GetObjectType and r:GetObjectType() == "FontString" and r:GetText() == wanted
+  end
+  if isHeading(form.Reagents) then return form.Reagents end
+  for _, region in ipairs({ form:GetRegions() }) do
+    if isHeading(region) then return region end
+  end
+end
+
 local function RecipeReagents(form)
-  local out, lowest, lowestBottom = {}, nil, nil
+  local out, highest, highestTop = {}, nil, nil
   local basic = (Enum and Enum.CraftingReagentType and Enum.CraftingReagentType.Basic) or 1
   EachSlot(form, function(slot)
     local schematic = slot.reagentSlotSchematic
@@ -149,11 +161,11 @@ local function RecipeReagents(form)
         if r.itemID then ids[#ids + 1] = r.itemID end
       end
       if #ids > 0 then out[#out + 1] = { ids = ids, count = schematic.quantityRequired } end
-      local bottom = slot.GetBottom and slot:GetBottom() or 0
-      if not lowest or bottom < lowestBottom then lowest, lowestBottom = slot, bottom end
+      local top = slot.GetTop and slot:GetTop() or 0
+      if not highest or top > highestTop then highest, highestTop = slot, top end
     end
   end)
-  return out, lowest
+  return out, highest
 end
 
 local function UpdateSourceLine(form)
@@ -179,7 +191,12 @@ local function UpdateSourceLine(form)
     form.whatCraftSources = fs
   end
   fs:ClearAllPoints()
-  fs:SetPoint("TOPLEFT", anchorSlot.Text or anchorSlot, "BOTTOMLEFT", 0, -2)
+  local heading = HeadingOf(form)
+  if heading then
+    fs:SetPoint("LEFT", heading, "RIGHT", 8, 0)
+  else -- fallback: just above the first reagent slot
+    fs:SetPoint("BOTTOMLEFT", anchorSlot, "TOPLEFT", 0, 2)
+  end
   fs:SetText(text)
   fs:Show()
 end
