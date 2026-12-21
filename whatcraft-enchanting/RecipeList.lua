@@ -6,6 +6,15 @@ if not (CreateFrame and Config and Config.ENABLED) then return end
 
 local Stock = WhatCraft.Stock
 
+-- Our own state lives here, never as fields on Blizzard frames or tables: values written by addon
+-- code taint whatever secure code reads them later (that blocked UseContainerItem on bag clicks).
+local state = setmetatable({}, { __mode = "k" })
+local function St(obj)
+  local s = state[obj]
+  if not s then s = {} state[obj] = s end
+  return s
+end
+
 local function IsEnchanting()
   local info = C_TradeSkillUI and C_TradeSkillUI.GetBaseProfessionInfo and C_TradeSkillUI.GetBaseProfessionInfo()
   return info ~= nil and info.professionName == Config.PROFESSION
@@ -54,13 +63,14 @@ end
 -- The count is its own right-aligned text on the row: the native label has a fixed width and
 -- truncates ("Enchant Bracer - Spi..."), which would clip a suffix appended to the label.
 local function CountText(row)
-  if not row.whatCraftCount then
+  local st = St(row)
+  if not st.count then
     local fs = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     fs:SetPoint("RIGHT", row, "RIGHT", -6, 0)
     fs:SetJustifyH("RIGHT")
-    row.whatCraftCount = fs
+    st.count = fs
   end
-  return row.whatCraftCount
+  return st.count
 end
 
 local function UpdateRow(row)
@@ -106,8 +116,8 @@ local function RefreshRows()
   local box = ScrollBox()
   if not (box and box.ForEachFrame) then return end
   box:ForEachFrame(function(row)
-    if not row.whatCraftHooked then
-      row.whatCraftHooked = true
+    if not St(row).hooked then
+      St(row).hooked = true
       if row.Init then hooksecurefunc(row, "Init", UpdateRow) end
       if row.HookScript then
         -- Rows are plain Frames on Forever; not every script type is supported.
@@ -143,8 +153,7 @@ end
 
 -- One line for the whole recipe: crafts per stored source, each counted only when that source
 -- covers every reagent (a lone reagent never counts as a craft). It sits directly below the reagents
--- in its own frame, registered in `form.extraSlotFrames` so that layouts which anchor below the
--- lowest reagent frame (Auctionator's "To Craft / Profit" block does) move below our line.
+-- in its own frame; layouts anchored below the reagents are moved below it (see Reanchor).
 local function RecipeReagents(form)
   local out = {}
   local basic = (Enum and Enum.CraftingReagentType and Enum.CraftingReagentType.Basic) or 1
@@ -164,29 +173,44 @@ end
 local LINE_HEIGHT = 14
 
 local function SourceFrame(form)
-  if form.whatCraftFrame then return form.whatCraftFrame end
+  local st = St(form)
+  if st.frame then return st.frame end
   local frame = CreateFrame("Frame", nil, form)
   frame:SetSize(250, LINE_HEIGHT)
   frame.text = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   frame.text:SetPoint("TOPLEFT")
   frame.text:SetJustifyH("LEFT")
   frame:Hide()
-  form.whatCraftFrame = frame
-  if type(form.extraSlotFrames) == "table" then table.insert(form.extraSlotFrames, frame) end
+  st.frame = frame
   return frame
 end
 
--- Layouts anchored below the reagents (Auctionator) re-run their placement after ours.
+-- Layouts anchored below the reagents (Auctionator's "To Craft / Profit" block) must sit below our
+-- line. We do not add our frame to Blizzard's `form.extraSlotFrames` (tainting); instead we move any
+-- sibling block anchored to `form.Reagents` onto our frame, now and after it re-lays itself out.
+local function Reanchor(form, child)
+  local ours = St(form).frame
+  if not (ours and ours:IsShown() and child:IsShown()) then return end
+  local point, relTo, relPoint, x, y = child:GetPoint(1)
+  if point and relTo == form.Reagents then child:SetPoint(point, ours, relPoint, x, y) end
+end
+
 local function ReflowSiblings(form)
   for _, child in ipairs({ form:GetChildren() }) do
-    if child ~= form.whatCraftFrame and type(child.ShowIfRelevant) == "function" then
+    if child ~= St(form).frame and type(child.ShowIfRelevant) == "function" then
+      local st = St(child)
+      if not st.hooked then
+        st.hooked = true
+        hooksecurefunc(child, "ShowIfRelevant", function() Reanchor(form, child) end)
+      end
       pcall(child.ShowIfRelevant, child)
+      Reanchor(form, child)
     end
   end
 end
 
 local function UpdateSourceLine(form)
-  local frame = form.whatCraftFrame
+  local frame = St(form).frame
   local text
   if Config.REAGENT_SOURCES and IsEnchanting() and form.Reagents then
     local reagents = RecipeReagents(form)
@@ -209,7 +233,6 @@ local function UpdateSourceLine(form)
   frame:SetPoint("TOPLEFT", form.Reagents, "BOTTOMLEFT", 0, -2)
   frame.text:SetText(text)
   frame:Show()
-  form.whatCraftPlacement = "below"
   ReflowSiblings(form)
 end
 
