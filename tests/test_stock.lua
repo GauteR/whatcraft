@@ -93,6 +93,26 @@ assert_eq(S.Age(0, 7200), "2h", "Age hours")
 assert_eq(S.Age(0, 3 * 86400), "3d", "Age days")
 assert_eq(S.Age(0, 600), "10m", "Age minutes")
 
+-- ReagentSources: stock of one reagent (all quality variants) per source
+db = S.EnsureDB({})
+db.characters["Alice-Realm"] = { bags = { [5] = 1 }, bank = { [5] = 12, [6] = 2 } }
+db.characters["Bob-Realm"] = { bags = { [6] = 4 }, bank = { [5] = 1 } }
+db.guilds["Guild-Realm"] = { items = { [5] = 30 } }
+local src = S.ReagentSources({ 5, 6 }, db, { char = "Alice-Realm", guild = "Guild-Realm" })
+assert_eq(src.bags, 1, "reagent bags")
+assert_eq(src.bank, 14, "reagent bank sums variants")
+assert_eq(src.alts, 5, "reagent alts")
+assert_eq(src.gbank, 30, "reagent gbank value kept")
+assert_eq(src.enabled.gbank, false, "reagent gbank disabled by default")
+
+-- FormatSources: only enabled, non-zero stored sources; nil when nothing stored
+local label = function(k) return k end
+assert_eq(S.FormatSources(src, label), "bank 14 · alts 5", "format skips bags and disabled gbank")
+db.settings.gbank = true
+src = S.ReagentSources({ 5, 6 }, db, { char = "Alice-Realm", guild = "Guild-Realm" })
+assert_eq(S.FormatSources(src, label), "bank 14 · alts 5 · gbank 30", "format includes enabled gbank")
+assert_eq(S.FormatSources({ bank = 0, alts = 0, gbank = 0, enabled = { bank = true, alts = true, gbank = true } }, label), nil, "nothing stored -> nil")
+
 if failures > 0 then
   print(string.format("%d failure(s)", failures))
   os.exit(1)
