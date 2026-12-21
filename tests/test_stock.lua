@@ -111,6 +111,14 @@ local paint = function(key, text) return "<" .. key .. ">" .. text .. "</>" end
 assert_eq(S.FormatSources(bd, label, paint), "<alts>alts 2</> · <gbank>gbank 30</>", "format paints each source")
 assert_eq(S.FormatSources(S.Breakdown(recipe, S.EnsureDB({}), { char = "X" }), label), nil, "nothing stored -> nil")
 
+-- KeepOnEmpty: a read with no slots (bags not loaded, e.g. at logout) must not replace a good snapshot
+local old = { [1] = 5 }
+local new = { [2] = 1 }
+assert_eq(S.KeepOnEmpty(old, new, 0), old, "no slots read -> keep old snapshot")
+assert_eq(next(S.KeepOnEmpty(old, {}, 12)), nil, "genuinely empty bags replace the old snapshot")
+assert_eq(S.KeepOnEmpty(old, new, 12), new, "slots read -> new snapshot")
+assert_eq(S.KeepOnEmpty(nil, new, 0), nil, "nothing stored and nothing readable -> nil")
+
 if failures > 0 then
   print(string.format("%d failure(s)", failures))
   os.exit(1)
