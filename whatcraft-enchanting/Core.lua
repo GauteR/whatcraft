@@ -16,6 +16,8 @@ function Core.ParseArg(text)
     return "source", first, v
   elseif first == "forget" and words[2] then
     return "forget", words[2]
+  elseif first == "options" or first == "config" then
+    return "options"
   elseif first == "layout" then
     return "layout"
   elseif first == "trace" then
@@ -97,9 +99,11 @@ local function Handle(args)
     db.settings[a] = Core.ApplyToggle(db.settings[a], b)
     Say(L("SET", L("SOURCE_" .. a), db.settings[a] and L("ON") or L("OFF")))
     if WhatCraft.RefreshRecipes then WhatCraft.RefreshRecipes() end
+    if WhatCraft.Options and WhatCraft.Options.Refresh then WhatCraft.Options:Refresh() end
   elseif cmd == "forget" then
     if Stock.Forget(db, a) then Say(L("FORGOT", a)) else Say(L("FORGOT_MISSING", a)) end
     if WhatCraft.RefreshRecipes then WhatCraft.RefreshRecipes() end
+    if WhatCraft.Options and WhatCraft.Options.Refresh then WhatCraft.Options:Refresh() end
   elseif cmd == "trace" then
     WhatCraft.trace = not WhatCraft.trace
     Say("trace " .. (WhatCraft.trace and L("ON") or L("OFF")))
@@ -108,6 +112,8 @@ local function Handle(args)
     WhatCraft.DebugFrames(Say)
     WhatCraft.DebugFirstRecipe(Say)
     WhatCraft.DebugForm(Say)
+  elseif cmd == "options" then
+    if WhatCraft.Options and WhatCraft.Options.Open then WhatCraft.Options:Open() end
   elseif cmd == "layout" then
     WhatCraft.DebugLayout(Say)
   elseif cmd == "scan" then

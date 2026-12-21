@@ -65,7 +65,7 @@ end
 
 local function UpdateRow(row)
   local fs = CountText(row)
-  local recipeID = IsEnchanting() and LabelOf(row) and RecipeIdOf(row)
+  local recipeID = IsEnchanting() and WhatCraft.GetDB().settings.rowCount and LabelOf(row) and RecipeIdOf(row)
   -- Extra crafts from stored mats beyond bags; Forever shows the bag count itself.
   local n = recipeID and Breakdown(recipeID).extra or 0
   if n > 0 then
@@ -183,7 +183,7 @@ end
 local function UpdateSourceLine(form)
   local frame = form.whatCraftFrame
   local text
-  if Config.REAGENT_SOURCES and IsEnchanting() and form.Reagents then
+  if WhatCraft.GetDB().settings.reagentLine and IsEnchanting() and form.Reagents then
     local reagents = RecipeReagents(form)
     if #reagents > 0 then
       local b = Stock.Breakdown(reagents, WhatCraft.GetDB(), WhatCraft.Context())

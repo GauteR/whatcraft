@@ -56,7 +56,38 @@ function S.EnsureDB(db)
   for _, key in ipairs(SOURCES) do
     if db.settings[key] == nil then db.settings[key] = defaults[key] and true or false end
   end
+  -- Display settings: the Config flag can switch the reagent line off for everyone.
+  if db.settings.rowCount == nil then db.settings.rowCount = true end
+  if db.settings.reagentLine == nil then
+    db.settings.reagentLine = not (WhatCraft.Config and WhatCraft.Config.REAGENT_SOURCES == false)
+  end
   return db
+end
+
+local function kinds(t)
+  local n = 0
+  for _ in pairs(t or {}) do n = n + 1 end
+  return n
+end
+
+-- Options page rows: stored characters (sorted by key) and guilds.
+function S.CharacterRows(db, now, currentKey)
+  local rows = {}
+  for key, c in pairs(db.characters) do
+    rows[#rows + 1] = { key = key, bags = kinds(c.bags), bank = kinds(c.bank), age = S.Age(c.updated, now),
+      current = key == currentKey }
+  end
+  table.sort(rows, function(a, b) return a.key < b.key end)
+  return rows
+end
+
+function S.GuildRows(db, now)
+  local rows = {}
+  for key, g in pairs(db.guilds) do
+    rows[#rows + 1] = { key = key, kinds = kinds(g.items), age = S.Age(g.updated, now) }
+  end
+  table.sort(rows, function(a, b) return a.key < b.key end)
+  return rows
 end
 
 function S.ForSource(db, source, ctx)

@@ -129,6 +129,29 @@ local merged = S.MergeTabs({ [1] = { [5] = 2 }, [3] = { [5] = 1, [6] = 4 } })
 assert_eq(merged[5], 3, "MergeTabs sums across tabs")
 assert_eq(merged[6], 4, "MergeTabs unions items")
 
+-- Display settings default on, keep user values
+local d = S.EnsureDB({})
+assert_eq(d.settings.rowCount, true, "rowCount default on")
+assert_eq(d.settings.reagentLine, true, "reagentLine default on")
+assert_eq(S.EnsureDB({ settings = { rowCount = false } }).settings.rowCount, false, "rowCount user value kept")
+
+-- Rows for the options page: stored characters and guilds
+local rdb = S.EnsureDB({})
+rdb.characters["Bob-Realm"] = { bags = { [1] = 1, [2] = 1 }, bank = { [3] = 1 }, updated = 70 }
+rdb.characters["Alice-Realm"] = { bags = { [1] = 1 }, bank = {}, updated = 100 }
+rdb.guilds["Guild-Realm"] = { items = { [1] = 5, [2] = 1 }, updated = 40 }
+local rows = S.CharacterRows(rdb, 160, "Alice-Realm")
+assert_eq(#rows, 2, "two stored characters")
+assert_eq(rows[1].key, "Alice-Realm", "rows sorted by key")
+assert_eq(rows[1].current, true, "current character flagged")
+assert_eq(rows[2].bags, 2, "bag item kinds")
+assert_eq(rows[2].bank, 1, "bank item kinds")
+assert_eq(rows[2].age, "1m", "age text")
+local grows = S.GuildRows(rdb, 160)
+assert_eq(#grows, 1, "one stored guild")
+assert_eq(grows[1].kinds, 2, "guild item kinds")
+assert_eq(grows[1].age, "2m", "guild age")
+
 if failures > 0 then
   print(string.format("%d failure(s)", failures))
   os.exit(1)

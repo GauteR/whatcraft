@@ -16,6 +16,14 @@ Each recipe row gets a purple `[N]` (hidden when 0): the **extra** crafts the en
 
 In the recipe pane, one line under the reagents lists the crafts each stored source gives for the whole recipe, for example `Bank 3 · Alts 2` (a source counts only when it covers every reagent; bags are shown by the game; sources that are off or empty are left out). Switch it off with `Config.REAGENT_SOURCES = false`.
 
+## Options
+
+Esc > Options > AddOns > WhatCraft: Enchanting, or `/whatcraft enchanting options`. Settings are saved at once for the whole account:
+
+- **Sources:** Bank, Alts, Guild bank (off by default).
+- **Display:** the purple count on recipe rows, and the source line under the reagents.
+- **Stored data:** every recorded character and guild with its age, a Forget button per character, and Rescan bags.
+
 ## Data
 
 Every character records its bags (on login, logout and bag change) and bank (while the bank is open) into the account-wide SavedVariables `WhatCraftDB`, keyed `Name-Realm`. Alt data is as fresh as that alt's last session.
@@ -31,6 +39,7 @@ The `/whatcraft` root is shared by all WhatCraft modules; the first word selects
 | `/whatcraft enchanting bank\|alts\|gbank [on\|off\|toggle]` | Enable or disable a source (toggle if no value) |
 | `/whatcraft enchanting forget <Name-Realm>` | Remove a stored character |
 | `/whatcraft enchanting scan` | Rescan bags now |
+| `/whatcraft enchanting options` | Open the settings page |
 
 `Config.ENABLED = false` removes the slash module, scanning and UI.
 

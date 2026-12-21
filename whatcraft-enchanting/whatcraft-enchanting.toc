@@ -14,3 +14,4 @@ Stock.lua
 Scanner.lua
 Core.lua
 RecipeList.lua
+UI\Options.lua
