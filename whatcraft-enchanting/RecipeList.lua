@@ -193,9 +193,12 @@ local function UpdateSourceLine(form)
   fs:ClearAllPoints()
   local heading = HeadingOf(form)
   if heading then
-    fs:SetPoint("LEFT", heading, "RIGHT", 8, 0)
-  else -- fallback: just above the first reagent slot
-    fs:SetPoint("BOTTOMLEFT", anchorSlot, "TOPLEFT", 0, 2)
+    -- The heading's frame can be wider than its text; start after the measured text.
+    fs:SetPoint("LEFT", heading, "LEFT", (heading:GetStringWidth() or 60) + 10, 0)
+    form.whatCraftPlacement = "heading"
+  else -- fallback: on the heading row, clear of the "Reagents:" text (about 70px from the slot edge)
+    fs:SetPoint("BOTTOMLEFT", anchorSlot, "TOPLEFT", 80, 8)
+    form.whatCraftPlacement = "fallback"
   end
   fs:SetText(text)
   fs:Show()

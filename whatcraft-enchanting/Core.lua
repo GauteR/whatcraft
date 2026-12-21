@@ -219,7 +219,7 @@ function WhatCraft.DebugForm(say)
       end
     end
   end
-  say("reagent slots found: " .. n)
+  say("reagent slots found: " .. n .. ", source line placement: " .. tostring(form and form.whatCraftPlacement))
 end
 
 function WhatCraft.DebugRows(say)
