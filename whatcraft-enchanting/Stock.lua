@@ -84,20 +84,7 @@ function S.Breakdown(reagents, db, ctx)
   return out
 end
 
--- Stock of one reagent (all interchangeable item ids) per source.
-function S.ReagentSources(ids, db, ctx)
-  local out = { enabled = {} }
-  for _, key in ipairs({ "bags", "bank", "alts", "gbank" }) do
-    local stock = S.ForSource(db, key, ctx)
-    local n = 0
-    for _, id in ipairs(ids) do n = n + (stock[id] or 0) end
-    out[key] = n
-    out.enabled[key] = key == "bags" or db.settings[key] and true or false
-  end
-  return out
-end
-
--- "Bank 14 · Alts 5": enabled stored sources with stock (bags are shown by the game). nil if none.
+-- "Bank 3 · Alts 2": enabled stored sources whose stock covers the whole recipe (Breakdown counts); nil if none.
 -- `paint(key, text)` optionally wraps each part (used for per-source colors).
 function S.FormatSources(src, label, paint)
   local parts = {}

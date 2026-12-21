@@ -136,39 +136,57 @@ local function EachSlot(form, fn)
   end
 end
 
-local function UpdateSlot(slot)
-  local fs = slot.whatCraftSources
-  local schematic = slot.reagentSlotSchematic
+-- One line for the whole recipe: crafts per stored source, each counted only when that source
+-- covers every reagent (a lone reagent never counts as a craft). Placed under the lowest reagent slot.
+local function RecipeReagents(form)
+  local out, lowest, lowestBottom = {}, nil, nil
   local basic = (Enum and Enum.CraftingReagentType and Enum.CraftingReagentType.Basic) or 1
-  local text
-  if Config.REAGENT_SOURCES and IsEnchanting() and schematic and schematic.reagentType == basic then
-    local ids = {}
-    for _, r in ipairs(schematic.reagents or {}) do
-      if r.itemID then ids[#ids + 1] = r.itemID end
+  EachSlot(form, function(slot)
+    local schematic = slot.reagentSlotSchematic
+    if schematic.reagentType == basic and (schematic.quantityRequired or 0) > 0 then
+      local ids = {}
+      for _, r in ipairs(schematic.reagents or {}) do
+        if r.itemID then ids[#ids + 1] = r.itemID end
+      end
+      if #ids > 0 then out[#out + 1] = { ids = ids, count = schematic.quantityRequired } end
+      local bottom = slot.GetBottom and slot:GetBottom() or 0
+      if not lowest or bottom < lowestBottom then lowest, lowestBottom = slot, bottom end
     end
-    local src = Stock.ReagentSources(ids, WhatCraft.GetDB(), WhatCraft.Context())
-    text = Stock.FormatSources(src, function(key) return WhatCraft:T("SOURCE_" .. key) end, function(key, part)
-      return "|c" .. (Config.SOURCE_COLORS[key] or Config.COLOR) .. part .. "|r"
-    end)
+  end)
+  return out, lowest
+end
+
+local function UpdateSourceLine(form)
+  local fs = form.whatCraftSources
+  local text, anchorSlot
+  if Config.REAGENT_SOURCES and IsEnchanting() then
+    local reagents
+    reagents, anchorSlot = RecipeReagents(form)
+    if #reagents > 0 and anchorSlot then
+      local b = Stock.Breakdown(reagents, WhatCraft.GetDB(), WhatCraft.Context())
+      text = Stock.FormatSources(b, function(key) return WhatCraft:T("SOURCE_" .. key) end, function(key, part)
+        return "|c" .. (Config.SOURCE_COLORS[key] or Config.COLOR) .. part .. "|r"
+      end)
+    end
   end
   if not text then
     if fs then fs:Hide() end
     return
   end
   if not fs then
-    fs = slot:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    local anchor = slot.Text or slot
-    fs:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -2)
+    fs = form:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     fs:SetJustifyH("LEFT")
-    slot.whatCraftSources = fs
+    form.whatCraftSources = fs
   end
+  fs:ClearAllPoints()
+  fs:SetPoint("TOPLEFT", anchorSlot.Text or anchorSlot, "BOTTOMLEFT", 0, -2)
   fs:SetText(text)
   fs:Show()
 end
 
 local function RefreshForm()
   local form = SchematicForm()
-  if form and form.reagentSlots then EachSlot(form, UpdateSlot) end
+  if form and form.reagentSlots then UpdateSourceLine(form) end
 end
 
 function WhatCraft.RefreshRecipes()

@@ -93,27 +93,23 @@ assert_eq(S.Age(0, 7200), "2h", "Age hours")
 assert_eq(S.Age(0, 3 * 86400), "3d", "Age days")
 assert_eq(S.Age(0, 600), "10m", "Age minutes")
 
--- ReagentSources: stock of one reagent (all quality variants) per source
+-- FormatSources on a recipe breakdown: a source counts only when it covers every reagent
 db = S.EnsureDB({})
-db.characters["Alice-Realm"] = { bags = { [5] = 1 }, bank = { [5] = 12, [6] = 2 } }
-db.characters["Bob-Realm"] = { bags = { [6] = 4 }, bank = { [5] = 1 } }
-db.guilds["Guild-Realm"] = { items = { [5] = 30 } }
-local src = S.ReagentSources({ 5, 6 }, db, { char = "Alice-Realm", guild = "Guild-Realm" })
-assert_eq(src.bags, 1, "reagent bags")
-assert_eq(src.bank, 14, "reagent bank sums variants")
-assert_eq(src.alts, 5, "reagent alts")
-assert_eq(src.gbank, 30, "reagent gbank value kept")
-assert_eq(src.enabled.gbank, false, "reagent gbank disabled by default")
-
--- FormatSources: only enabled, non-zero stored sources; nil when nothing stored
+db.characters["Alice-Realm"] = { bags = {}, bank = { [5] = 10 } } -- only one of three reagents
+db.characters["Bob-Realm"] = { bags = { [5] = 2, [6] = 2, [7] = 2 }, bank = {} }
+db.guilds["Guild-Realm"] = { items = { [5] = 30, [6] = 30, [7] = 30 } }
+local recipe = { { id = 5, count = 1 }, { id = 6, count = 1 }, { id = 7, count = 1 } }
+local ctx2 = { char = "Alice-Realm", guild = "Guild-Realm" }
+local bd = S.Breakdown(recipe, db, ctx2)
 local label = function(k) return k end
-assert_eq(S.FormatSources(src, label), "bank 14 · alts 5", "format skips bags and disabled gbank")
+assert_eq(bd.bank, 0, "10 of one reagent alone craft nothing")
+assert_eq(S.FormatSources(bd, label), "alts 2", "line shows only sources covering the whole recipe")
 db.settings.gbank = true
-src = S.ReagentSources({ 5, 6 }, db, { char = "Alice-Realm", guild = "Guild-Realm" })
-assert_eq(S.FormatSources(src, label), "bank 14 · alts 5 · gbank 30", "format includes enabled gbank")
+bd = S.Breakdown(recipe, db, ctx2)
+assert_eq(S.FormatSources(bd, label), "alts 2 · gbank 30", "format includes enabled gbank")
 local paint = function(key, text) return "<" .. key .. ">" .. text .. "</>" end
-assert_eq(S.FormatSources(src, label, paint), "<bank>bank 14</> · <alts>alts 5</> · <gbank>gbank 30</>", "format paints each source")
-assert_eq(S.FormatSources({ bank = 0, alts = 0, gbank = 0, enabled = { bank = true, alts = true, gbank = true } }, label), nil, "nothing stored -> nil")
+assert_eq(S.FormatSources(bd, label, paint), "<alts>alts 2</> · <gbank>gbank 30</>", "format paints each source")
+assert_eq(S.FormatSources(S.Breakdown(recipe, S.EnsureDB({}), { char = "X" }), label), nil, "nothing stored -> nil")
 
 if failures > 0 then
   print(string.format("%d failure(s)", failures))
