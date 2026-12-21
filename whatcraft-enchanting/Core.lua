@@ -99,7 +99,7 @@ local function Handle(args)
   elseif cmd == "debug" then
     WhatCraft.Debug(Say)
     WhatCraft.DebugFrames(Say)
-    WhatCraft.DebugStructure(Say)
+    WhatCraft.DebugRows(Say)
   elseif cmd == "scan" then
     WhatCraft.Scanner.ScanBags()
     Say(L("SCANNED"))
@@ -194,4 +194,20 @@ function WhatCraft.DebugStructure(say)
     end)
   end
   say("TradeSkillFrame=" .. tostring(TradeSkillFrame ~= nil) .. " CraftFrame=" .. tostring(CraftFrame ~= nil))
+end
+
+function WhatCraft.DebugRows(say)
+  local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
+  local box = page and page.RecipeList and page.RecipeList.ScrollBox
+  if not (box and box.ForEachFrame) then return end
+  local n = 0
+  box:ForEachFrame(function(row)
+    n = n + 1
+    if n > 6 then return end
+    local node = row.GetElementData and row:GetElementData()
+    local data = node and node.GetData and node:GetData()
+    local info = type(data) == "table" and data.recipeInfo
+    say(("row%d Label=%s ButtonText=%s data[%s] recipeInfo[%s]"):format(n, tostring(row.Label ~= nil),
+      tostring(row.ButtonText ~= nil), Keys(data, 20), Keys(info, 25)))
+  end)
 end

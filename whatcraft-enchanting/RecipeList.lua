@@ -34,15 +34,26 @@ local function Breakdown(recipeID)
   return Stock.Breakdown(Reagents(recipeID), WhatCraft.GetDB(), WhatCraft.Context())
 end
 
-local function RecipeIdOf(row)
+local function DataOf(row)
   local node = row.GetElementData and row:GetElementData()
-  local data = node and node.GetData and node:GetData()
-  local info = data and data.recipeInfo
-  return info and info.recipeID
+  local data = node and node.GetData and node:GetData() or node
+  if type(data) ~= "table" and row.GetData then data = row:GetData() end
+  return type(data) == "table" and data or nil
+end
+
+local function RecipeIdOf(row)
+  local data = DataOf(row)
+  if not data then return nil end
+  local info = data.recipeInfo
+  return (type(info) == "table" and info.recipeID) or data.recipeID
+end
+
+local function LabelOf(row)
+  return row.Label or row.ButtonText or row.Text
 end
 
 local function UpdateRow(row)
-  local label = row.Label
+  local label = LabelOf(row)
   if not (label and label.GetText) then return end
   local text = label:GetText()
   if not text then return end
