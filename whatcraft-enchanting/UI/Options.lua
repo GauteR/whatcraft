@@ -152,7 +152,7 @@ function Options:Initialize()
   if not Settings or not Settings.RegisterCanvasLayoutCategory then return end
 
   local panel = CreateFrame("Frame", "WhatCraftOptionsPanel")
-  panel.name = "WhatCraft: Enchanting"
+  panel.name = Config.ADDON_NAME
   panel.checks = {}
   panel:Hide()
   function panel:OnCommit() end

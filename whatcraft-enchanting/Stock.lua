@@ -127,7 +127,7 @@ function S.Breakdown(reagents, db, ctx)
   return out
 end
 
--- "Bank 3 · Alts 2": enabled stored sources whose stock covers the whole recipe (Breakdown counts); nil if none.
+-- "Bank 3 | Alts 2": enabled stored sources whose stock covers the whole recipe (Breakdown counts); nil if none.
 -- `paint(key, text)` optionally wraps each part (used for per-source colors).
 function S.FormatSources(src, label, paint)
   local parts = {}
@@ -138,7 +138,7 @@ function S.FormatSources(src, label, paint)
     end
   end
   if #parts == 0 then return nil end
-  return table.concat(parts, " · ")
+  return table.concat(parts, " | ")
 end
 
 function S.Forget(db, key)

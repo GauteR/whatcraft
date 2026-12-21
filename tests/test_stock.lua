@@ -106,9 +106,9 @@ assert_eq(bd.bank, 0, "10 of one reagent alone craft nothing")
 assert_eq(S.FormatSources(bd, label), "alts 2", "line shows only sources covering the whole recipe")
 db.settings.gbank = true
 bd = S.Breakdown(recipe, db, ctx2)
-assert_eq(S.FormatSources(bd, label), "alts 2 · gbank 30", "format includes enabled gbank")
+assert_eq(S.FormatSources(bd, label), "alts 2 | gbank 30", "format includes enabled gbank")
 local paint = function(key, text) return "<" .. key .. ">" .. text .. "</>" end
-assert_eq(S.FormatSources(bd, label, paint), "<alts>alts 2</> · <gbank>gbank 30</>", "format paints each source")
+assert_eq(S.FormatSources(bd, label, paint), "<alts>alts 2</> | <gbank>gbank 30</>", "format paints each source")
 assert_eq(S.FormatSources(S.Breakdown(recipe, S.EnsureDB({}), { char = "X" }), label), nil, "nothing stored -> nil")
 
 -- KeepOnEmpty: a read with no slots (bags not loaded, e.g. at logout) must not replace a good snapshot
