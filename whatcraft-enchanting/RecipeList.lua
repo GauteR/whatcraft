@@ -66,11 +66,8 @@ end
 local function UpdateRow(row)
   local fs = CountText(row)
   local recipeID = IsEnchanting() and LabelOf(row) and RecipeIdOf(row)
-  local n = recipeID and Breakdown(recipeID).total or 0
-  -- Forever appends its own "[N]" (bags only) to the label on hover/selection; skip ours if it says the same.
-  local label = LabelOf(row)
-  local native = label and label.GetText and tonumber((label:GetText() or ""):match("%[(%d+)%]%s*$"))
-  if native and native >= n then n = 0 end
+  -- Extra crafts from stored mats beyond bags; Forever shows the bag count itself.
+  local n = recipeID and Breakdown(recipeID).extra or 0
   if n > 0 then
     fs:SetText("|c" .. Config.COLOR .. "[" .. n .. "]|r")
     fs:Show()
@@ -86,6 +83,7 @@ local function AddTooltip(row)
   local b = Breakdown(recipeID)
   GameTooltip:AddLine(" ")
   GameTooltip:AddLine("|c" .. Config.COLOR .. WhatCraft:T("TOOLTIP_TITLE") .. "|r")
+  GameTooltip:AddDoubleLine(WhatCraft:T("SOURCE_bags"), tostring(b.bags), 1, 1, 1, 1, 1, 1)
   for _, key in ipairs(Stock.SOURCES) do
     local label = WhatCraft:T("SOURCE_" .. key)
     if b.enabled[key] then

@@ -72,6 +72,16 @@ assert_eq(b.alts, 3, "breakdown alts")
 assert_eq(b.total, 5, "total pools sources (min(10/2, 8/1)... = 5)")
 assert_eq(b.enabled.gbank, false, "breakdown reports gbank disabled")
 
+-- extra = what stored sources add beyond the bags (the game already shows the bag count)
+db = S.EnsureDB({})
+db.characters["Alice-Realm"] = { bags = { [1] = 2, [2] = 3 }, bank = { [1] = 4 } }
+b = S.Breakdown(reagents, db, { char = "Alice-Realm" })
+assert_eq(b.bags, 1, "breakdown bags only")
+assert_eq(b.total, 3, "total bags + bank (min(6/2, 3))")
+assert_eq(b.extra, 2, "extra = total - bags")
+db.characters["Alice-Realm"] = { bags = { [1] = 10, [2] = 5 }, bank = {} }
+assert_eq(S.Breakdown(reagents, db, { char = "Alice-Realm" }).extra, 0, "everything in bags -> extra 0")
+
 -- Forget
 S.Forget(db, "Bob-Realm")
 assert_eq(db.characters["Bob-Realm"], nil, "Forget removes character")

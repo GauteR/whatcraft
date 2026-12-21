@@ -12,7 +12,7 @@ See how many times each **Enchanting** recipe can be crafted from the materials 
 
 ## Features
 
-- A purple `[N]` on each recipe row: the total across your enabled sources
+- A purple `[N]` on each recipe row: the extra crafts your stored mats add beyond your bags
 - A tooltip breakdown per source: **Bank**, **Alts**, **Guild bank**
 - Scans your bank when you open it and remembers every character in an account-wide database
 - Guild bank scanning is optional and off by default

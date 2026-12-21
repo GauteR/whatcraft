@@ -77,7 +77,10 @@ function S.Breakdown(reagents, db, ctx)
     out.enabled[key] = db.settings[key] and true or false
     out[key] = WhatCraft.Craftable.Count(reagents, S.ForSource(db, key, ctx))
   end
+  out.bags = WhatCraft.Craftable.Count(reagents, S.ForSource(db, "bags", ctx))
   out.total = WhatCraft.Craftable.Count(reagents, S.Pool(db, ctx))
+  -- What the stored sources add beyond the bags (the game already shows the bag count).
+  out.extra = math.max(0, out.total - out.bags)
   return out
 end
 

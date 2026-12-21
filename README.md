@@ -12,7 +12,7 @@ World of Warcraft: **Forever** addon (`Interface: 16001`). In the Enchanting win
 
 The current character's bags are always counted (the game shows them natively).
 
-Each recipe row gets a purple `[N]` (hidden when 0): the total across the enabled sources. The recipe tooltip lists N per source and the total. Pooled mats can craft more than the per-source numbers add up to, so the total is computed from the combined stock.
+Each recipe row gets a purple `[N]` (hidden when 0): the **extra** crafts the enabled stored sources give beyond your bags, because the game already shows the bag count itself. Withdrawing mats from the bank therefore lowers N and raises the game's own count. The recipe tooltip lists the count per source (bags, bank, alts, guild bank) and the total. Pooled mats can craft more than the per-source numbers add up to, so the total is computed from the combined stock.
 
 ## Data
 
