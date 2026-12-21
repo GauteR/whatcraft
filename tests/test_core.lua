@@ -25,6 +25,7 @@ assert_eq(cmd .. "/" .. a, "forget/Bob-Realm", "forget with name")
 assert_eq((Core.ParseArg("scan")), "scan", "scan")
 assert_eq((Core.ParseArg("DEBUG")), "debug", "debug")
 assert_eq((Core.ParseArg("trace")), "trace", "trace")
+assert_eq((Core.ParseArg("layout")), "layout", "layout")
 assert_eq((Core.ParseArg("banana")), "help", "unknown -> help")
 assert_eq((Core.ParseArg("bank maybe")), "help", "bad value -> help")
 

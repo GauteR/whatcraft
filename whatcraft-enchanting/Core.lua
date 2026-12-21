@@ -16,6 +16,8 @@ function Core.ParseArg(text)
     return "source", first, v
   elseif first == "forget" and words[2] then
     return "forget", words[2]
+  elseif first == "layout" then
+    return "layout"
   elseif first == "trace" then
     return "trace"
   elseif first == "debug" then
@@ -106,6 +108,8 @@ local function Handle(args)
     WhatCraft.DebugFrames(Say)
     WhatCraft.DebugFirstRecipe(Say)
     WhatCraft.DebugForm(Say)
+  elseif cmd == "layout" then
+    WhatCraft.DebugLayout(Say)
   elseif cmd == "scan" then
     WhatCraft.Scanner.ScanBags()
     Say(L("SCANNED"))
@@ -221,6 +225,40 @@ function WhatCraft.DebugForm(say)
   end
   say("reagent slots found: " .. n .. ", source line placement: " .. tostring(form and form.whatCraftPlacement) ..
     ", optional slots present: " .. tostring(form and form.whatCraftHasOptional))
+end
+
+-- Layout of the recipe pane: every named frame/region of the form with its position and anchor.
+function WhatCraft.DebugLayout(say)
+  local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
+  local form = page and page.SchematicForm
+  if not form then return end
+  local names = {}
+  for k, v in pairs(form) do
+    if type(k) == "string" and type(v) == "table" and v.GetTop and v.IsShown and v:IsShown() then names[#names + 1] = k end
+  end
+  table.sort(names)
+  local keyOf = {}
+  for k, v in pairs(form) do
+    if type(k) == "string" and type(v) == "table" then keyOf[v] = k end
+  end
+  for _, k in ipairs(names) do
+    local v = form[k]
+    local point, rel, relPoint, x, y = v:GetPoint(1)
+    say(("%s top=%s bottom=%s anchor=%s>%s.%s %s,%s"):format(k, tostring(v:GetTop() and math.floor(v:GetTop())),
+      tostring(v:GetBottom() and math.floor(v:GetBottom())), tostring(point), tostring(rel and keyOf[rel] or (rel and "?" or "nil")),
+      tostring(relPoint), tostring(x and math.floor(x)), tostring(y and math.floor(y))))
+  end
+  local n = 0
+  for kind, group in pairs(form.reagentSlots or {}) do
+    if type(group) == "table" then
+      for i, slot in pairs(group) do
+        if type(slot) == "table" and slot.GetTop then
+          n = n + 1
+          say(("slot %s/%s top=%s bottom=%s"):format(tostring(kind), tostring(i), tostring(math.floor(slot:GetTop() or 0)), tostring(math.floor(slot:GetBottom() or 0))))
+        end
+      end
+    end
+  end
 end
 
 function WhatCraft.DebugRows(say)
