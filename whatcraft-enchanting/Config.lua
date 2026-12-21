@@ -11,5 +11,5 @@ WhatCraft.Config = {
   REAGENT_SOURCES = true, -- feature flag: source line under the reagents
   -- Defaults only; the user value lives in WhatCraftDB.settings.
   SOURCES = { bank = true, alts = true, gbank = false },
-  VERSION = "1.0.1",
+  VERSION = "1.0.2",
 }
