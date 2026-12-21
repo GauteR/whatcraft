@@ -119,8 +119,59 @@ local function RefreshRows()
   end)
 end
 
+-- Source line under each reagent in the recipe pane (SchematicForm). Slot field names follow the
+-- retail Professions UI; check `/whatcraft enchanting debug` if nothing shows.
+local function SchematicForm()
+  local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
+  return page and page.SchematicForm
+end
+
+local function EachSlot(form, fn)
+  for _, group in pairs(form.reagentSlots or {}) do
+    if type(group) == "table" then
+      for _, slot in pairs(group) do
+        if type(slot) == "table" and slot.reagentSlotSchematic then fn(slot) end
+      end
+    end
+  end
+end
+
+local function UpdateSlot(slot)
+  local fs = slot.whatCraftSources
+  local schematic = slot.reagentSlotSchematic
+  local basic = (Enum and Enum.CraftingReagentType and Enum.CraftingReagentType.Basic) or 1
+  local text
+  if Config.REAGENT_SOURCES and IsEnchanting() and schematic and schematic.reagentType == basic then
+    local ids = {}
+    for _, r in ipairs(schematic.reagents or {}) do
+      if r.itemID then ids[#ids + 1] = r.itemID end
+    end
+    local src = Stock.ReagentSources(ids, WhatCraft.GetDB(), WhatCraft.Context())
+    text = Stock.FormatSources(src, function(key) return WhatCraft:T("SOURCE_" .. key) end)
+  end
+  if not text then
+    if fs then fs:Hide() end
+    return
+  end
+  if not fs then
+    fs = slot:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local anchor = slot.Text or slot
+    fs:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -2)
+    fs:SetJustifyH("LEFT")
+    slot.whatCraftSources = fs
+  end
+  fs:SetText("|c" .. Config.COLOR .. text .. "|r")
+  fs:Show()
+end
+
+local function RefreshForm()
+  local form = SchematicForm()
+  if form and form.reagentSlots then EachSlot(form, UpdateSlot) end
+end
+
 function WhatCraft.RefreshRecipes()
   RefreshRows()
+  RefreshForm()
 end
 
 local hooked = false
@@ -132,6 +183,9 @@ local function TryHook()
   local event = ScrollBoxListMixin and ScrollBoxListMixin.Event
   box:RegisterCallback((event and event.OnDataRangeChanged) or "OnDataRangeChanged", RefreshRows, WhatCraft)
   RefreshRows()
+  local form = SchematicForm()
+  if form and form.Init then hooksecurefunc(form, "Init", RefreshForm) end
+  RefreshForm()
 end
 
 local f = CreateFrame("Frame")

@@ -105,6 +105,7 @@ local function Handle(args)
     WhatCraft.Debug(Say)
     WhatCraft.DebugFrames(Say)
     WhatCraft.DebugFirstRecipe(Say)
+    WhatCraft.DebugForm(Say)
   elseif cmd == "scan" then
     WhatCraft.Scanner.ScanBags()
     Say(L("SCANNED"))
@@ -199,6 +200,26 @@ function WhatCraft.DebugStructure(say)
     end)
   end
   say("TradeSkillFrame=" .. tostring(TradeSkillFrame ~= nil) .. " CraftFrame=" .. tostring(CraftFrame ~= nil))
+end
+
+function WhatCraft.DebugForm(say)
+  local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
+  local form = page and page.SchematicForm
+  say("SchematicForm keys: " .. Keys(form, 60))
+  local n = 0
+  for kind, group in pairs(form and form.reagentSlots or {}) do
+    if type(group) == "table" then
+      for i, slot in pairs(group) do
+        n = n + 1
+        if n <= 2 then
+          say(("slot %s/%s: schematic=%s Text=%s keys: %s"):format(tostring(kind), tostring(i),
+            tostring(type(slot) == "table" and slot.reagentSlotSchematic ~= nil),
+            tostring(type(slot) == "table" and slot.Text ~= nil), Keys(slot, 40)))
+        end
+      end
+    end
+  end
+  say("reagent slots found: " .. n)
 end
 
 function WhatCraft.DebugRows(say)
