@@ -93,6 +93,14 @@ assert_eq(S.Age(0, 7200), "2h", "Age hours")
 assert_eq(S.Age(0, 3 * 86400), "3d", "Age days")
 assert_eq(S.Age(0, 600), "10m", "Age minutes")
 
+-- KeepOnEmpty: a read with no slots (bags not loaded, e.g. at logout) must not replace a good snapshot
+local old = { [1] = 5 }
+local new = { [2] = 1 }
+assert_eq(S.KeepOnEmpty(old, new, 0), old, "no slots read -> keep old snapshot")
+assert_eq(next(S.KeepOnEmpty(old, {}, 12)), nil, "genuinely empty bags replace the old snapshot")
+assert_eq(S.KeepOnEmpty(old, new, 12), new, "slots read -> new snapshot")
+assert_eq(S.KeepOnEmpty(nil, new, 0), nil, "nothing stored and nothing readable -> nil")
+
 if failures > 0 then
   print(string.format("%d failure(s)", failures))
   os.exit(1)

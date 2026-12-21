@@ -32,15 +32,18 @@ local function SlotItem(bag, slot)
   return nil
 end
 
+-- Returns the snapshot and how many slots the client reported (0 = not readable right now).
 function Scanner.ReadContainers(bagIds)
-  local slots = {}
+  local slots, total = {}, 0
   for _, bag in ipairs(bagIds) do
-    for slot = 1, NumSlots(bag) do
+    local n = NumSlots(bag)
+    total = total + n
+    for slot = 1, n do
       local id, count = SlotItem(bag, slot)
       if id then slots[#slots + 1] = { id = id, count = count } end
     end
   end
-  return WhatCraft.Stock.Snapshot(slots)
+  return WhatCraft.Stock.Snapshot(slots), total
 end
 
 local function BagIds()
@@ -65,14 +68,16 @@ end
 
 function Scanner.ScanBags()
   local rec = CharRecord()
-  rec.bags = Scanner.ReadContainers(BagIds())
+  local snap, total = Scanner.ReadContainers(BagIds())
+  rec.bags = WhatCraft.Stock.KeepOnEmpty(rec.bags, snap, total) or {}
   rec.updated = time()
   rec.class = select(2, UnitClass("player"))
 end
 
 function Scanner.ScanBank()
   local rec = CharRecord()
-  rec.bank = Scanner.ReadContainers(BankIds())
+  local snap, total = Scanner.ReadContainers(BankIds())
+  rec.bank = WhatCraft.Stock.KeepOnEmpty(rec.bank, snap, total) or {}
   rec.updated = time()
 end
 
@@ -126,13 +131,13 @@ end
 if CreateFrame and Config() and Config().ENABLED then
   local bankOpen, pending = false, false
   local f = CreateFrame("Frame")
-  for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_LOGOUT", "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED",
+  for _, e in ipairs({ "PLAYER_LOGIN", "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED",
     "GUILDBANKFRAME_OPENED", "GUILDBANKBAGSLOTS_CHANGED", "PLAYERBANKSLOTS_CHANGED",
     "PLAYERBANKBAGSLOTS_CHANGED", "BAG_UPDATE" }) do
     pcall(f.RegisterEvent, f, e) -- unknown events must not break the addon
   end
   f:SetScript("OnEvent", function(_, event)
-    if event == "PLAYER_LOGIN" or event == "PLAYER_LOGOUT" then
+    if event == "PLAYER_LOGIN" then
       Scanner.ScanBags()
     elseif event == "BAG_UPDATE_DELAYED" or event == "BAG_UPDATE" or event == "PLAYERBANKSLOTS_CHANGED"
       or event == "PLAYERBANKBAGSLOTS_CHANGED" then

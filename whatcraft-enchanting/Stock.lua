@@ -18,6 +18,12 @@ function S.Snapshot(slots)
   return out
 end
 
+-- The client reports no slots while bags are unreadable (login, logout); keep the old snapshot then.
+function S.KeepOnEmpty(old, new, slotCount)
+  if (slotCount or 0) > 0 then return new end
+  return old
+end
+
 function S.Merge(...)
   local out = {}
   for i = 1, select("#", ...) do
