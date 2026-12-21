@@ -82,17 +82,16 @@ function Scanner.ScanBank()
 end
 
 -- Guild bank tab data arrives asynchronously; each tab is stored separately and merged.
--- Reads every viewable guild bank tab (queried tabs keep their data client side). Returns tabs read, item kinds.
+-- Reads every viewable guild bank tab (queried tabs keep their data client side).
 function Scanner.ScanGuildBank()
-  if type(GetNumGuildBankTabs) ~= "function" or type(GetGuildBankItemLink) ~= "function" then return 0, 0 end
+  if type(GetNumGuildBankTabs) ~= "function" or type(GetGuildBankItemLink) ~= "function" then return end
   local g = WhatCraft.Context().guild
-  if not g then return 0, 0 end
+  if not g then return end
   local current = type(GetCurrentGuildBankTab) == "function" and GetCurrentGuildBankTab() or nil
   local db = WhatCraft.GetDB()
   local rec = db.guilds[g] or { tabs = {} }
   db.guilds[g] = rec
   rec.tabs = rec.tabs or {}
-  local read = 0
   for tab = 1, GetNumGuildBankTabs() do
     local _, _, viewable = GetGuildBankTabInfo(tab)
     if viewable then
@@ -105,12 +104,10 @@ function Scanner.ScanGuildBank()
         end
       end
       rec.tabs[tab] = WhatCraft.Stock.ReplaceTab(rec.tabs[tab], WhatCraft.Stock.Snapshot(slots), tab == current)
-      read = read + 1
     end
   end
   rec.items = WhatCraft.Stock.MergeTabs(rec.tabs)
   rec.updated = time()
-  return read, #(function() local k = {} for id in pairs(rec.items) do k[#k + 1] = id end return k end)()
 end
 
 local function QueryGuildTabs()
@@ -119,16 +116,6 @@ local function QueryGuildTabs()
     local _, _, viewable = GetGuildBankTabInfo(tab)
     if viewable then QueryGuildBankTab(tab) end
   end
-end
-
-local function Count(t)
-  local n = 0
-  for _ in pairs(t or {}) do n = n + 1 end
-  return n
-end
-
-local function Trace(msg)
-  if WhatCraft.trace then DEFAULT_CHAT_FRAME:AddMessage("|cffa335eeWhatCraft|r trace: " .. msg) end
 end
 
 local function Refresh()
@@ -149,35 +136,28 @@ if CreateFrame and Config() and Config().ENABLED then
     elseif event == "BAG_UPDATE_DELAYED" or event == "BAG_UPDATE" or event == "PLAYERBANKSLOTS_CHANGED"
       or event == "PLAYERBANKBAGSLOTS_CHANGED" then
       -- Bag and bank moves fire several events at once; rescan once, shortly after.
-      Trace(event .. " bankOpen=" .. tostring(bankOpen))
       if not pending then
         pending = true
-        local function rescan(tag)
+        local function rescan()
           Scanner.ScanBags()
           if bankOpen then Scanner.ScanBank() end
-          local rec = CharRecord()
-          Trace(tag .. " bags=" .. Count(rec.bags) .. " bank=" .. Count(rec.bank) .. " kinds")
           Refresh()
         end
-        C_Timer.After(0.2, function() pending = false rescan("scan") end)
-        C_Timer.After(1.0, function() rescan("late scan") end) -- bank slots can settle after the events
+        C_Timer.After(0.2, function() pending = false rescan() end)
+        C_Timer.After(1.0, rescan) -- bank slots can settle after the events
       end
     elseif event == "BANKFRAME_OPENED" then
       bankOpen = true
-      Trace("BANKFRAME_OPENED")
       Scanner.ScanBags()
       Scanner.ScanBank()
       Refresh()
     elseif event == "BANKFRAME_CLOSED" then
-      Trace("BANKFRAME_CLOSED")
       bankOpen = false -- freeze: the bank is unreadable when closed
     elseif event == "GUILDBANKFRAME_OPENED" then
-      Trace("GUILDBANKFRAME_OPENED gbank=" .. tostring(WhatCraft.GetDB().settings.gbank))
       if WhatCraft.GetDB().settings.gbank then QueryGuildTabs() end
     elseif event == "GUILDBANKBAGSLOTS_CHANGED" then
       if WhatCraft.GetDB().settings.gbank then
-        local tabs, kinds = Scanner.ScanGuildBank()
-        Trace("guild bank: " .. tabs .. " tabs read, " .. kinds .. " item kinds stored")
+        Scanner.ScanGuildBank()
         Refresh()
       end
     end

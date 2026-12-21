@@ -241,24 +241,3 @@ f:SetScript("OnEvent", function(_, event)
   TryHook()
   if hooked and event ~= "ADDON_LOADED" then RefreshRows() end
 end)
-
--- Debug: describe the schematic and the computed counts for one recipe.
-function WhatCraft.DebugRecipe(say, recipeID)
-  local schematic = C_TradeSkillUI.GetRecipeSchematic(recipeID, false)
-  if not schematic then say("recipe " .. recipeID .. ": no schematic") return end
-  local slots = schematic.reagentSlotSchematics or {}
-  say("recipe " .. recipeID .. ": slots=" .. #slots .. " basicEnum=" .. tostring(Enum and Enum.CraftingReagentType and Enum.CraftingReagentType.Basic))
-  for i, slot in ipairs(slots) do
-    local ids = {}
-    for _, r in ipairs(slot.reagents or {}) do ids[#ids + 1] = tostring(r.itemID) end
-    say(("  slot%d reagentType=%s qty=%s items=%s"):format(i, tostring(slot.reagentType), tostring(slot.quantityRequired), table.concat(ids, ",")))
-  end
-  local reagents = Reagents(recipeID)
-  local pool = Stock.Pool(WhatCraft.GetDB(), WhatCraft.Context())
-  for _, r in ipairs(reagents) do
-    local have = 0
-    for _, id in ipairs(r.ids) do have = have + (pool[id] or 0) end
-    say(("  used reagent need=%d have=%d (items %s)"):format(r.count, have, table.concat(r.ids, ",")))
-  end
-  say("  total=" .. Breakdown(recipeID).total .. " isEnchanting=" .. tostring(IsEnchanting()))
-end
