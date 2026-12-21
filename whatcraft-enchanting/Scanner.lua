@@ -117,8 +117,8 @@ if CreateFrame and Config() and Config().ENABLED then
   local bankOpen = false
   local f = CreateFrame("Frame")
   for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_LOGOUT", "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED",
-    "GUILDBANKFRAME_OPENED", "GUILD_BANK_UPDATE" }) do
-    f:RegisterEvent(e)
+    "GUILDBANKFRAME_OPENED", "GUILDBANKBAGSLOTS_CHANGED" }) do
+    pcall(f.RegisterEvent, f, e) -- unknown events must not break the addon
   end
   f:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_LOGIN" or event == "PLAYER_LOGOUT" then
@@ -136,7 +136,7 @@ if CreateFrame and Config() and Config().ENABLED then
       bankOpen = false -- freeze: the bank is unreadable when closed
     elseif event == "GUILDBANKFRAME_OPENED" then
       if WhatCraft.GetDB().settings.gbank then QueryGuildTabs() end
-    elseif event == "GUILD_BANK_UPDATE" then
+    elseif event == "GUILDBANKBAGSLOTS_CHANGED" then
       if WhatCraft.GetDB().settings.gbank then
         Scanner.ScanGuildBankTab()
         Refresh()
