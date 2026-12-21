@@ -110,9 +110,14 @@ local function RefreshRows()
       row.whatCraftHooked = true
       if row.Init then hooksecurefunc(row, "Init", UpdateRow) end
       if row.HookScript then
-        row:HookScript("OnEnter", function(self) UpdateRow(self) AddTooltip(self) end)
-        row:HookScript("OnLeave", UpdateRow)
-        row:HookScript("OnClick", UpdateRow)
+        -- Rows are plain Frames on Forever; not every script type is supported.
+        local function Hook(script, fn)
+          if row.HasScript and not row:HasScript(script) then return end
+          pcall(row.HookScript, row, script, fn)
+        end
+        Hook("OnEnter", function(self) UpdateRow(self) AddTooltip(self) end)
+        Hook("OnLeave", UpdateRow)
+        Hook("OnClick", UpdateRow)
       end
     end
     UpdateRow(row)
