@@ -98,6 +98,7 @@ local function Handle(args)
     if WhatCraft.RefreshRecipes then WhatCraft.RefreshRecipes() end
   elseif cmd == "debug" then
     WhatCraft.Debug(Say)
+    WhatCraft.DebugFrames(Say)
   elseif cmd == "scan" then
     WhatCraft.Scanner.ScanBags()
     Say(L("SCANNED"))
@@ -139,4 +140,25 @@ function WhatCraft.Debug(say)
   local n = 0
   for _ in pairs(db.characters[WhatCraft.Context().char] and db.characters[WhatCraft.Context().char].bags or {}) do n = n + 1 end
   say("own bag item kinds stored: " .. n)
+end
+
+function WhatCraft.DebugFrames(say)
+  local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
+  local list = page and page.RecipeList
+  local box = list and list.ScrollBox
+  say("CraftingPage: " .. tostring(page ~= nil) .. ", RecipeList: " .. tostring(list ~= nil) ..
+    ", ScrollBox: " .. tostring(box ~= nil) .. ", RegisterCallback: " .. tostring(box and box.RegisterCallback ~= nil))
+  local shown = 0
+  if box and box.ForEachFrame then
+    box:ForEachFrame(function(row)
+      shown = shown + 1
+      if shown == 1 then
+        local node = row.GetElementData and row:GetElementData()
+        local data = node and node.GetData and node:GetData()
+        say("row1: Label=" .. tostring(row.Label ~= nil) .. ", Init=" .. tostring(row.Init ~= nil) ..
+          ", recipeID=" .. tostring(data and data.recipeInfo and data.recipeInfo.recipeID))
+      end
+    end)
+  end
+  say("visible rows: " .. shown)
 end
