@@ -1,11 +1,10 @@
--- Appends the craftable count to Enchanting rows in the Professions window and to the row tooltip.
+-- Shows the craftable count on Enchanting rows in the Professions window and to the row tooltip.
 -- Forever uses the modern ProfessionsFrame (C_TradeSkillUI recipe schematics), not the classic TradeSkill API.
 WhatCraft = WhatCraft or {}
 local Config = WhatCraft.Config
 if not (CreateFrame and Config and Config.ENABLED) then return end
 
 local Stock = WhatCraft.Stock
-local SUFFIX_PATTERN = " |c%x%x%x%x%x%x%x%x%[%d+%]|r$"
 
 local function IsEnchanting()
   local info = C_TradeSkillUI and C_TradeSkillUI.GetBaseProfessionInfo and C_TradeSkillUI.GetBaseProfessionInfo()
@@ -52,18 +51,29 @@ local function LabelOf(row)
   return row.Label or row.ButtonText or row.Text
 end
 
-local function UpdateRow(row)
-  local label = LabelOf(row)
-  if not (label and label.GetText) then return end
-  local text = label:GetText()
-  if not text then return end
-  text = text:gsub(SUFFIX_PATTERN, "")
-  local recipeID = IsEnchanting() and RecipeIdOf(row)
-  if recipeID then
-    local n = Breakdown(recipeID).total
-    if n > 0 then text = text .. " |c" .. Config.COLOR .. "[" .. n .. "]|r" end
+-- The count is its own right-aligned text on the row: the native label has a fixed width and
+-- truncates ("Enchant Bracer - Spi..."), which would clip a suffix appended to the label.
+local function CountText(row)
+  if not row.whatCraftCount then
+    local fs = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    fs:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+    fs:SetJustifyH("RIGHT")
+    row.whatCraftCount = fs
   end
-  label:SetText(text)
+  return row.whatCraftCount
+end
+
+local function UpdateRow(row)
+  local fs = CountText(row)
+  local recipeID = IsEnchanting() and LabelOf(row) and RecipeIdOf(row)
+  local n = recipeID and Breakdown(recipeID).total or 0
+  if n > 0 then
+    fs:SetText("|c" .. Config.COLOR .. "[" .. n .. "]|r")
+    fs:Show()
+  else
+    fs:SetText("")
+    fs:Hide()
+  end
 end
 
 local function AddTooltip(row)
