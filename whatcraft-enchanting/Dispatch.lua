@@ -35,7 +35,7 @@ if not WhatCraft.Dispatch then
   function D.Install()
     if D.installed or not SlashCmdList then return end
     D.installed = true
-    SLASH_WHATCRAFT1 = "/whatcraft"
+    SLASH_WHATCRAFT1 = (WhatCraft.Config and WhatCraft.Config.SLASH_COMMAND) or "/whatcraft"
     SlashCmdList["WHATCRAFT"] = function(msg)
       if not D.Handle(msg) then
         local text = WhatCraft.T and WhatCraft:T("MODULES", table.concat(D.List(), ", ")) or table.concat(D.List(), ", ")

@@ -119,8 +119,103 @@ local function RefreshRows()
   end)
 end
 
+-- Source line under each reagent in the recipe pane (SchematicForm). Slot field names follow the
+-- retail Professions UI; check `/whatcraft enchanting debug` if nothing shows.
+local function SchematicForm()
+  local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
+  return page and page.SchematicForm
+end
+
+local function EachSlot(form, fn)
+  for _, group in pairs(form.reagentSlots or {}) do
+    if type(group) == "table" then
+      for _, slot in pairs(group) do
+        if type(slot) == "table" and slot.reagentSlotSchematic then fn(slot) end
+      end
+    end
+  end
+end
+
+-- One line for the whole recipe: crafts per stored source, each counted only when that source
+-- covers every reagent (a lone reagent never counts as a craft). It sits directly below the reagents
+-- in its own frame, registered in `form.extraSlotFrames` so that layouts which anchor below the
+-- lowest reagent frame (Auctionator's "To Craft / Profit" block does) move below our line.
+local function RecipeReagents(form)
+  local out = {}
+  local basic = (Enum and Enum.CraftingReagentType and Enum.CraftingReagentType.Basic) or 1
+  EachSlot(form, function(slot)
+    local schematic = slot.reagentSlotSchematic
+    if schematic.reagentType == basic and (schematic.quantityRequired or 0) > 0 then
+      local ids = {}
+      for _, r in ipairs(schematic.reagents or {}) do
+        if r.itemID then ids[#ids + 1] = r.itemID end
+      end
+      if #ids > 0 then out[#out + 1] = { ids = ids, count = schematic.quantityRequired } end
+    end
+  end)
+  return out
+end
+
+local LINE_HEIGHT = 14
+
+local function SourceFrame(form)
+  if form.whatCraftFrame then return form.whatCraftFrame end
+  local frame = CreateFrame("Frame", nil, form)
+  frame:SetSize(250, LINE_HEIGHT)
+  frame.text = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  frame.text:SetPoint("TOPLEFT")
+  frame.text:SetJustifyH("LEFT")
+  frame:Hide()
+  form.whatCraftFrame = frame
+  if type(form.extraSlotFrames) == "table" then table.insert(form.extraSlotFrames, frame) end
+  return frame
+end
+
+-- Layouts anchored below the reagents (Auctionator) re-run their placement after ours.
+local function ReflowSiblings(form)
+  for _, child in ipairs({ form:GetChildren() }) do
+    if child ~= form.whatCraftFrame and type(child.ShowIfRelevant) == "function" then
+      pcall(child.ShowIfRelevant, child)
+    end
+  end
+end
+
+local function UpdateSourceLine(form)
+  local frame = form.whatCraftFrame
+  local text
+  if Config.REAGENT_SOURCES and IsEnchanting() and form.Reagents then
+    local reagents = RecipeReagents(form)
+    if #reagents > 0 then
+      local b = Stock.Breakdown(reagents, WhatCraft.GetDB(), WhatCraft.Context())
+      text = Stock.FormatSources(b, function(key) return WhatCraft:T("SOURCE_" .. key) end, function(key, part)
+        return "|c" .. (Config.SOURCE_COLORS[key] or Config.COLOR) .. part .. "|r"
+      end)
+    end
+  end
+  if not text then
+    if frame and frame:IsShown() then
+      frame:Hide()
+      ReflowSiblings(form)
+    end
+    return
+  end
+  frame = SourceFrame(form)
+  frame:ClearAllPoints()
+  frame:SetPoint("TOPLEFT", form.Reagents, "BOTTOMLEFT", 0, -2)
+  frame.text:SetText(text)
+  frame:Show()
+  form.whatCraftPlacement = "below"
+  ReflowSiblings(form)
+end
+
+local function RefreshForm()
+  local form = SchematicForm()
+  if form and form.reagentSlots then UpdateSourceLine(form) end
+end
+
 function WhatCraft.RefreshRecipes()
   RefreshRows()
+  RefreshForm()
 end
 
 local hooked = false
@@ -132,6 +227,9 @@ local function TryHook()
   local event = ScrollBoxListMixin and ScrollBoxListMixin.Event
   box:RegisterCallback((event and event.OnDataRangeChanged) or "OnDataRangeChanged", RefreshRows, WhatCraft)
   RefreshRows()
+  local form = SchematicForm()
+  if form and form.Init then hooksecurefunc(form, "Init", RefreshForm) end
+  RefreshForm()
 end
 
 local f = CreateFrame("Frame")
@@ -143,24 +241,3 @@ f:SetScript("OnEvent", function(_, event)
   TryHook()
   if hooked and event ~= "ADDON_LOADED" then RefreshRows() end
 end)
-
--- Debug: describe the schematic and the computed counts for one recipe.
-function WhatCraft.DebugRecipe(say, recipeID)
-  local schematic = C_TradeSkillUI.GetRecipeSchematic(recipeID, false)
-  if not schematic then say("recipe " .. recipeID .. ": no schematic") return end
-  local slots = schematic.reagentSlotSchematics or {}
-  say("recipe " .. recipeID .. ": slots=" .. #slots .. " basicEnum=" .. tostring(Enum and Enum.CraftingReagentType and Enum.CraftingReagentType.Basic))
-  for i, slot in ipairs(slots) do
-    local ids = {}
-    for _, r in ipairs(slot.reagents or {}) do ids[#ids + 1] = tostring(r.itemID) end
-    say(("  slot%d reagentType=%s qty=%s items=%s"):format(i, tostring(slot.reagentType), tostring(slot.quantityRequired), table.concat(ids, ",")))
-  end
-  local reagents = Reagents(recipeID)
-  local pool = Stock.Pool(WhatCraft.GetDB(), WhatCraft.Context())
-  for _, r in ipairs(reagents) do
-    local have = 0
-    for _, id in ipairs(r.ids) do have = have + (pool[id] or 0) end
-    say(("  used reagent need=%d have=%d (items %s)"):format(r.count, have, table.concat(r.ids, ",")))
-  end
-  say("  total=" .. Breakdown(recipeID).total .. " isEnchanting=" .. tostring(IsEnchanting()))
-end

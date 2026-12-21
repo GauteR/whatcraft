@@ -12,4 +12,5 @@ Scope: **World of Warcraft: Forever** (`Interface: 16001`). Generic terms are in
 | **Breakdown** | Per-source counts plus the pooled total for one recipe (`Stock.Breakdown`). |
 | **Module** | A WhatCraft addon selected by the first word after `/whatcraft` (this one: `enchanting`). |
 | **Character key** | `Name-Realm` (spaces removed); key of `WhatCraftDB.characters`. |
+| **Options page** | Settings canvas page (Esc > Options > AddOns). Writes `WhatCraftDB.settings` at once: `bank`, `alts`, `gbank`. |
 | **Frozen bank** | The bank cannot be read when closed, so the last snapshot from the open bank is kept. |

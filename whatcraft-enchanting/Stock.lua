@@ -24,6 +24,17 @@ function S.KeepOnEmpty(old, new, slotCount)
   return old
 end
 
+function S.ReplaceTab(old, new, isCurrent)
+  if isCurrent or next(new) ~= nil then return new end
+  return old or new
+end
+
+function S.MergeTabs(tabs)
+  local out = {}
+  for _, tab in pairs(tabs or {}) do out = S.Merge(out, tab) end
+  return out
+end
+
 function S.Merge(...)
   local out = {}
   for i = 1, select("#", ...) do
@@ -46,6 +57,32 @@ function S.EnsureDB(db)
     if db.settings[key] == nil then db.settings[key] = defaults[key] and true or false end
   end
   return db
+end
+
+local function kinds(t)
+  local n = 0
+  for _ in pairs(t or {}) do n = n + 1 end
+  return n
+end
+
+-- Options page rows: stored characters (sorted by key) and guilds.
+function S.CharacterRows(db, now, currentKey)
+  local rows = {}
+  for key, c in pairs(db.characters) do
+    rows[#rows + 1] = { key = key, bags = kinds(c.bags), bank = kinds(c.bank), age = S.Age(c.updated, now),
+      current = key == currentKey }
+  end
+  table.sort(rows, function(a, b) return a.key < b.key end)
+  return rows
+end
+
+function S.GuildRows(db, now)
+  local rows = {}
+  for key, g in pairs(db.guilds) do
+    rows[#rows + 1] = { key = key, kinds = kinds(g.items), age = S.Age(g.updated, now) }
+  end
+  table.sort(rows, function(a, b) return a.key < b.key end)
+  return rows
 end
 
 function S.ForSource(db, source, ctx)
@@ -88,6 +125,20 @@ function S.Breakdown(reagents, db, ctx)
   -- What the stored sources add beyond the bags (the game already shows the bag count).
   out.extra = math.max(0, out.total - out.bags)
   return out
+end
+
+-- "Bank 3 | Alts 2": enabled stored sources whose stock covers the whole recipe (Breakdown counts); nil if none.
+-- `paint(key, text)` optionally wraps each part (used for per-source colors).
+function S.FormatSources(src, label, paint)
+  local parts = {}
+  for _, key in ipairs(SOURCES) do
+    if src.enabled[key] and (src[key] or 0) > 0 then
+      local part = label(key) .. " " .. src[key]
+      parts[#parts + 1] = paint and paint(key, part) or part
+    end
+  end
+  if #parts == 0 then return nil end
+  return table.concat(parts, " | ")
 end
 
 function S.Forget(db, key)

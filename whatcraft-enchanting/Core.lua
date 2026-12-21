@@ -16,10 +16,8 @@ function Core.ParseArg(text)
     return "source", first, v
   elseif first == "forget" and words[2] then
     return "forget", words[2]
-  elseif first == "trace" then
-    return "trace"
-  elseif first == "debug" then
-    return "debug"
+  elseif first == "options" or first == "config" then
+    return "options"
   elseif first == "scan" then
     return "scan"
   elseif first == "status" then
@@ -95,16 +93,13 @@ local function Handle(args)
     db.settings[a] = Core.ApplyToggle(db.settings[a], b)
     Say(L("SET", L("SOURCE_" .. a), db.settings[a] and L("ON") or L("OFF")))
     if WhatCraft.RefreshRecipes then WhatCraft.RefreshRecipes() end
+    if WhatCraft.Options and WhatCraft.Options.Refresh then WhatCraft.Options:Refresh() end
   elseif cmd == "forget" then
     if Stock.Forget(db, a) then Say(L("FORGOT", a)) else Say(L("FORGOT_MISSING", a)) end
     if WhatCraft.RefreshRecipes then WhatCraft.RefreshRecipes() end
-  elseif cmd == "trace" then
-    WhatCraft.trace = not WhatCraft.trace
-    Say("trace " .. (WhatCraft.trace and L("ON") or L("OFF")))
-  elseif cmd == "debug" then
-    WhatCraft.Debug(Say)
-    WhatCraft.DebugFrames(Say)
-    WhatCraft.DebugFirstRecipe(Say)
+    if WhatCraft.Options and WhatCraft.Options.Refresh then WhatCraft.Options:Refresh() end
+  elseif cmd == "options" then
+    if WhatCraft.Options and WhatCraft.Options.Open then WhatCraft.Options:Open() end
   elseif cmd == "scan" then
     WhatCraft.Scanner.ScanBags()
     Say(L("SCANNED"))
@@ -121,115 +116,3 @@ f:SetScript("OnEvent", function()
   WhatCraft.Dispatch.Register(Config.MODULE, Handle)
   WhatCraft.Dispatch.Install()
 end)
-
--- Prints which trade skill / profession APIs and frames this client has.
-function WhatCraft.Debug(say)
-  local function has(name) return _G[name] ~= nil and "yes" or "no" end
-  for _, n in ipairs({ "GetTradeSkillLine", "GetTradeSkillNumReagents", "GetTradeSkillReagentItemLink",
-    "TradeSkillFrame", "TradeSkillFrame_Update", "TradeSkillSkill1", "ProfessionsFrame", "CraftFrame",
-    "GetCraftNumReagents", "C_TradeSkillUI" }) do
-    say(n .. ": " .. has(n))
-  end
-  if C_TradeSkillUI then
-    local fns = {}
-    for k, v in pairs(C_TradeSkillUI) do
-      if type(v) == "function" and (k:find("Recipe") or k:find("Line") or k:find("Profession")) then fns[#fns + 1] = k end
-    end
-    table.sort(fns)
-    say("C_TradeSkillUI: " .. table.concat(fns, ", "))
-  end
-  local line = GetTradeSkillLine and GetTradeSkillLine()
-  say("GetTradeSkillLine() = " .. tostring(line))
-  local info = C_TradeSkillUI and C_TradeSkillUI.GetBaseProfessionInfo and C_TradeSkillUI.GetBaseProfessionInfo()
-  if info then say("BaseProfessionInfo.professionName = " .. tostring(info.professionName)) end
-  local db = WhatCraft.GetDB()
-  local n = 0
-  for _ in pairs(db.characters[WhatCraft.Context().char] and db.characters[WhatCraft.Context().char].bags or {}) do n = n + 1 end
-  say("own bag item kinds stored: " .. n)
-end
-
-function WhatCraft.DebugFrames(say)
-  local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
-  local list = page and page.RecipeList
-  local box = list and list.ScrollBox
-  say("CraftingPage: " .. tostring(page ~= nil) .. ", RecipeList: " .. tostring(list ~= nil) ..
-    ", ScrollBox: " .. tostring(box ~= nil) .. ", RegisterCallback: " .. tostring(box and box.RegisterCallback ~= nil))
-  local shown = 0
-  if box and box.ForEachFrame then
-    box:ForEachFrame(function(row)
-      shown = shown + 1
-      if shown == 1 then
-        local node = row.GetElementData and row:GetElementData()
-        local data = node and node.GetData and node:GetData()
-        say("row1: Label=" .. tostring(row.Label ~= nil) .. ", Init=" .. tostring(row.Init ~= nil) ..
-          ", recipeID=" .. tostring(data and data.recipeInfo and data.recipeInfo.recipeID))
-      end
-    end)
-  end
-  say("visible rows: " .. shown)
-end
-
-local function Keys(t, limit)
-  local out = {}
-  if type(t) ~= "table" then return tostring(t) end
-  for k, v in pairs(t) do
-    if type(k) == "string" then out[#out + 1] = k .. ":" .. type(v):sub(1, 1) end
-  end
-  table.sort(out)
-  return table.concat(out, " ", 1, math.min(#out, limit or 60))
-end
-
-function WhatCraft.DebugStructure(say)
-  local pf = ProfessionsFrame
-  say("ProfessionsFrame keys: " .. Keys(pf, 40))
-  local page = pf and pf.CraftingPage
-  say("CraftingPage keys: " .. Keys(page, 50))
-  local list = page and (page.RecipeList or page.RecipeScrollFrame)
-  say("RecipeList keys: " .. Keys(list, 40))
-  local box = list and list.ScrollBox
-  say("ScrollBox keys: " .. Keys(box, 30))
-  say("scrollbox fns: ForEachFrame=" .. tostring(box and box.ForEachFrame ~= nil) ..
-    " GetFrames=" .. tostring(box and box.GetFrames ~= nil) ..
-    " RegisterCallback=" .. tostring(box and box.RegisterCallback ~= nil))
-  if box and box.ForEachFrame then
-    local n = 0
-    box:ForEachFrame(function(row)
-      n = n + 1
-      if n == 1 then say("row1 keys: " .. Keys(row, 50)) end
-    end)
-  end
-  say("TradeSkillFrame=" .. tostring(TradeSkillFrame ~= nil) .. " CraftFrame=" .. tostring(CraftFrame ~= nil))
-end
-
-function WhatCraft.DebugRows(say)
-  local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
-  local box = page and page.RecipeList and page.RecipeList.ScrollBox
-  if not (box and box.ForEachFrame) then return end
-  local n = 0
-  box:ForEachFrame(function(row)
-    n = n + 1
-    if n > 6 then return end
-    local node = row.GetElementData and row:GetElementData()
-    local data = node and node.GetData and node:GetData()
-    local info = type(data) == "table" and data.recipeInfo
-    say(("row%d Label=%s ButtonText=%s data[%s] recipeInfo[%s]"):format(n, tostring(row.Label ~= nil),
-      tostring(row.ButtonText ~= nil), Keys(data, 20), Keys(info, 25)))
-  end)
-end
-
-function WhatCraft.DebugFirstRecipe(say)
-  local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
-  local box = page and page.RecipeList and page.RecipeList.ScrollBox
-  if not (box and box.ForEachFrame and WhatCraft.DebugRecipe) then return end
-  local shown = 0
-  box:ForEachFrame(function(row)
-    local node = row.GetElementData and row:GetElementData()
-    local data = node and node.GetData and node:GetData()
-    local info = type(data) == "table" and data.recipeInfo
-    if info and info.recipeID and shown < 2 then
-      shown = shown + 1
-      say("label text: " .. tostring(row.Label and row.Label:GetText()))
-      WhatCraft.DebugRecipe(say, info.recipeID)
-    end
-  end)
-end

@@ -20,6 +20,12 @@
   "diagnostics": {
     "globals": [
       "WhatCraft",
+      "C_Container", "C_Timer", "C_TradeSkillUI", "Enum", "ProfessionsFrame", "ScrollBoxListMixin",
+      "GetContainerNumSlots", "GetContainerItemInfo", "GetContainerItemLink", "BANK_CONTAINER",
+      "NUM_BAG_SLOTS", "NUM_BANKBAGSLOTS", "GetNumGuildBankTabs", "GetGuildBankTabInfo",
+      "GetGuildBankItemLink", "GetGuildBankItemInfo", "GetCurrentGuildBankTab", "QueryGuildBankTab",
+      "MAX_GUILDBANKSLOTS_PER_TAB", "MAX_GUILDBANK_SLOTS_PER_TAB", "UnitName", "GetRealmName", "GetGuildInfo",
+      "hooksecurefunc", "SPELL_REAGENTS",
       "DEFAULT_CHAT_FRAME",
       "GetNumMacros",
       "GetMacroInfo",
