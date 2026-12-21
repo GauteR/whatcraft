@@ -1,0 +1,97 @@
+WhatCraft = WhatCraft or {}
+WhatCraft.Stock = {}
+local S = WhatCraft.Stock
+
+local SOURCES = { "bank", "alts", "gbank" }
+S.SOURCES = SOURCES
+
+function S.CharacterKey(name, realm)
+  return tostring(name) .. "-" .. tostring(realm or ""):gsub("%s", "")
+end
+
+-- slots: { { id = itemID, count = n }, ... } -> { [itemID] = total }
+function S.Snapshot(slots)
+  local out = {}
+  for _, s in ipairs(slots or {}) do
+    if s.id then out[s.id] = (out[s.id] or 0) + (s.count or 1) end
+  end
+  return out
+end
+
+function S.Merge(...)
+  local out = {}
+  for i = 1, select("#", ...) do
+    local t = select(i, ...)
+    if t then
+      for id, n in pairs(t) do out[id] = (out[id] or 0) + n end
+    end
+  end
+  return out
+end
+
+function S.EnsureDB(db)
+  if type(db) ~= "table" then db = {} end
+  db.version = db.version or 1
+  db.characters = db.characters or {}
+  db.guilds = db.guilds or {}
+  db.settings = db.settings or {}
+  local defaults = (WhatCraft.Config and WhatCraft.Config.SOURCES) or { bank = true, alts = true, gbank = false }
+  for _, key in ipairs(SOURCES) do
+    if db.settings[key] == nil then db.settings[key] = defaults[key] and true or false end
+  end
+  return db
+end
+
+function S.ForSource(db, source, ctx)
+  local chars = db.characters
+  local me = ctx and ctx.char and chars[ctx.char]
+  if source == "bags" then
+    return S.Merge(me and me.bags)
+  elseif source == "bank" then
+    return S.Merge(me and me.bank)
+  elseif source == "alts" then
+    local out = {}
+    for key, c in pairs(chars) do
+      if key ~= (ctx and ctx.char) then out = S.Merge(out, c.bags, c.bank) end
+    end
+    return out
+  elseif source == "gbank" then
+    local g = ctx and ctx.guild and db.guilds[ctx.guild]
+    return S.Merge(g and g.items)
+  end
+  return {}
+end
+
+-- Own bags are always pooled; other sources only when enabled.
+function S.Pool(db, ctx)
+  local out = S.ForSource(db, "bags", ctx)
+  for _, key in ipairs(SOURCES) do
+    if db.settings[key] then out = S.Merge(out, S.ForSource(db, key, ctx)) end
+  end
+  return out
+end
+
+function S.Breakdown(reagents, db, ctx)
+  local out = { enabled = {} }
+  for _, key in ipairs(SOURCES) do
+    out.enabled[key] = db.settings[key] and true or false
+    out[key] = WhatCraft.Craftable.Count(reagents, S.ForSource(db, key, ctx))
+  end
+  out.total = WhatCraft.Craftable.Count(reagents, S.Pool(db, ctx))
+  return out
+end
+
+function S.Forget(db, key)
+  local had = db.characters[key] ~= nil
+  db.characters[key] = nil
+  return had
+end
+
+function S.Age(updated, now)
+  if not updated then return nil end
+  local d = math.max(0, now - updated)
+  if d >= 86400 then return math.floor(d / 86400) .. "d" end
+  if d >= 3600 then return math.floor(d / 3600) .. "h" end
+  if d >= 60 then return math.floor(d / 60) .. "m" end
+  return d .. "s"
+end

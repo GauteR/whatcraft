@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: WhatCraft: Enchanting
+## Notes: Shows how many times each Enchanting recipe can be crafted from bank, alt and guild bank materials.
+## Author: GauteR
+## Version: @project-version@
+## DefaultState: enabled
+## SavedVariables: WhatCraftDB
+
+Config.lua
+Locale\enUS.lua
+Dispatch.lua
+Craftable.lua
+Stock.lua
+Scanner.lua
+Core.lua
+RecipeList.lua
