@@ -67,6 +67,10 @@ local function UpdateRow(row)
   local fs = CountText(row)
   local recipeID = IsEnchanting() and LabelOf(row) and RecipeIdOf(row)
   local n = recipeID and Breakdown(recipeID).total or 0
+  -- Forever appends its own "[N]" (bags only) to the label on hover/selection; skip ours if it says the same.
+  local label = LabelOf(row)
+  local native = label and label.GetText and tonumber((label:GetText() or ""):match("%[(%d+)%]%s*$"))
+  if native and native >= n then n = 0 end
   if n > 0 then
     fs:SetText("|c" .. Config.COLOR .. "[" .. n .. "]|r")
     fs:Show()
@@ -107,7 +111,11 @@ local function RefreshRows()
     if not row.whatCraftHooked then
       row.whatCraftHooked = true
       if row.Init then hooksecurefunc(row, "Init", UpdateRow) end
-      if row.HookScript then row:HookScript("OnEnter", AddTooltip) end
+      if row.HookScript then
+        row:HookScript("OnEnter", function(self) UpdateRow(self) AddTooltip(self) end)
+        row:HookScript("OnLeave", UpdateRow)
+        row:HookScript("OnClick", UpdateRow)
+      end
     end
     UpdateRow(row)
   end)
