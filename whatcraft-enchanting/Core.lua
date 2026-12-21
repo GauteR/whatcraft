@@ -99,6 +99,7 @@ local function Handle(args)
   elseif cmd == "debug" then
     WhatCraft.Debug(Say)
     WhatCraft.DebugFrames(Say)
+    WhatCraft.DebugStructure(Say)
   elseif cmd == "scan" then
     WhatCraft.Scanner.ScanBags()
     Say(L("SCANNED"))
@@ -161,4 +162,36 @@ function WhatCraft.DebugFrames(say)
     end)
   end
   say("visible rows: " .. shown)
+end
+
+local function Keys(t, limit)
+  local out = {}
+  if type(t) ~= "table" then return tostring(t) end
+  for k, v in pairs(t) do
+    if type(k) == "string" then out[#out + 1] = k .. ":" .. type(v):sub(1, 1) end
+  end
+  table.sort(out)
+  return table.concat(out, " ", 1, math.min(#out, limit or 60))
+end
+
+function WhatCraft.DebugStructure(say)
+  local pf = ProfessionsFrame
+  say("ProfessionsFrame keys: " .. Keys(pf, 40))
+  local page = pf and pf.CraftingPage
+  say("CraftingPage keys: " .. Keys(page, 50))
+  local list = page and (page.RecipeList or page.RecipeScrollFrame)
+  say("RecipeList keys: " .. Keys(list, 40))
+  local box = list and list.ScrollBox
+  say("ScrollBox keys: " .. Keys(box, 30))
+  say("scrollbox fns: ForEachFrame=" .. tostring(box and box.ForEachFrame ~= nil) ..
+    " GetFrames=" .. tostring(box and box.GetFrames ~= nil) ..
+    " RegisterCallback=" .. tostring(box and box.RegisterCallback ~= nil))
+  if box and box.ForEachFrame then
+    local n = 0
+    box:ForEachFrame(function(row)
+      n = n + 1
+      if n == 1 then say("row1 keys: " .. Keys(row, 50)) end
+    end)
+  end
+  say("TradeSkillFrame=" .. tostring(TradeSkillFrame ~= nil) .. " CraftFrame=" .. tostring(CraftFrame ~= nil))
 end
