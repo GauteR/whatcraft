@@ -82,28 +82,35 @@ function Scanner.ScanBank()
 end
 
 -- Guild bank tab data arrives asynchronously; each tab is stored separately and merged.
-function Scanner.ScanGuildBankTab()
-  if type(GetCurrentGuildBankTab) ~= "function" or type(GetGuildBankItemLink) ~= "function" then return end
+-- Reads every viewable guild bank tab (queried tabs keep their data client side). Returns tabs read, item kinds.
+function Scanner.ScanGuildBank()
+  if type(GetNumGuildBankTabs) ~= "function" or type(GetGuildBankItemLink) ~= "function" then return 0, 0 end
   local g = WhatCraft.Context().guild
-  if not g then return end
-  local tab = GetCurrentGuildBankTab()
-  local slots = {}
-  for slot = 1, (MAX_GUILDBANK_SLOTS_PER_TAB or 98) do
-    local id = ItemIdFromLink(GetGuildBankItemLink(tab, slot))
-    if id then
-      local _, count = GetGuildBankItemInfo(tab, slot)
-      slots[#slots + 1] = { id = id, count = count or 1 }
-    end
-  end
+  if not g then return 0, 0 end
+  local current = type(GetCurrentGuildBankTab) == "function" and GetCurrentGuildBankTab() or nil
   local db = WhatCraft.GetDB()
   local rec = db.guilds[g] or { tabs = {} }
   db.guilds[g] = rec
   rec.tabs = rec.tabs or {}
-  rec.tabs[tab] = WhatCraft.Stock.Snapshot(slots)
-  local merged = {}
-  for _, t in pairs(rec.tabs) do merged = WhatCraft.Stock.Merge(merged, t) end
-  rec.items = merged
+  local read = 0
+  for tab = 1, GetNumGuildBankTabs() do
+    local _, _, viewable = GetGuildBankTabInfo(tab)
+    if viewable then
+      local slots = {}
+      for slot = 1, (MAX_GUILDBANK_SLOTS_PER_TAB or 98) do
+        local id = ItemIdFromLink(GetGuildBankItemLink(tab, slot))
+        if id then
+          local _, count = GetGuildBankItemInfo(tab, slot)
+          slots[#slots + 1] = { id = id, count = count or 1 }
+        end
+      end
+      rec.tabs[tab] = WhatCraft.Stock.ReplaceTab(rec.tabs[tab], WhatCraft.Stock.Snapshot(slots), tab == current)
+      read = read + 1
+    end
+  end
+  rec.items = WhatCraft.Stock.MergeTabs(rec.tabs)
   rec.updated = time()
+  return read, #(function() local k = {} for id in pairs(rec.items) do k[#k + 1] = id end return k end)()
 end
 
 local function QueryGuildTabs()
@@ -165,10 +172,12 @@ if CreateFrame and Config() and Config().ENABLED then
       Trace("BANKFRAME_CLOSED")
       bankOpen = false -- freeze: the bank is unreadable when closed
     elseif event == "GUILDBANKFRAME_OPENED" then
+      Trace("GUILDBANKFRAME_OPENED gbank=" .. tostring(WhatCraft.GetDB().settings.gbank))
       if WhatCraft.GetDB().settings.gbank then QueryGuildTabs() end
     elseif event == "GUILDBANKBAGSLOTS_CHANGED" then
       if WhatCraft.GetDB().settings.gbank then
-        Scanner.ScanGuildBankTab()
+        local tabs, kinds = Scanner.ScanGuildBank()
+        Trace("guild bank: " .. tabs .. " tabs read, " .. kinds .. " item kinds stored")
         Refresh()
       end
     end

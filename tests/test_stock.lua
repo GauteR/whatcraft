@@ -119,6 +119,16 @@ assert_eq(next(S.KeepOnEmpty(old, {}, 12)), nil, "genuinely empty bags replace t
 assert_eq(S.KeepOnEmpty(old, new, 12), new, "slots read -> new snapshot")
 assert_eq(S.KeepOnEmpty(nil, new, 0), nil, "nothing stored and nothing readable -> nil")
 
+-- Guild bank tabs: an unloaded tab (empty read) must not wipe a stored one, unless it is the displayed tab
+local stored = { [1] = 4 }
+assert_eq(S.ReplaceTab(stored, {}, false), stored, "empty read of a background tab keeps stored data")
+assert_eq(next(S.ReplaceTab(stored, {}, true)), nil, "empty displayed tab replaces stored data")
+assert_eq(S.ReplaceTab(stored, { [2] = 1 }, false)[2], 1, "non-empty read replaces stored data")
+assert_eq(next(S.ReplaceTab(nil, {}, false)), nil, "nothing stored, empty read -> empty")
+local merged = S.MergeTabs({ [1] = { [5] = 2 }, [3] = { [5] = 1, [6] = 4 } })
+assert_eq(merged[5], 3, "MergeTabs sums across tabs")
+assert_eq(merged[6], 4, "MergeTabs unions items")
+
 if failures > 0 then
   print(string.format("%d failure(s)", failures))
   os.exit(1)

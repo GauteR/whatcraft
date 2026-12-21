@@ -24,6 +24,17 @@ function S.KeepOnEmpty(old, new, slotCount)
   return old
 end
 
+function S.ReplaceTab(old, new, isCurrent)
+  if isCurrent or next(new) ~= nil then return new end
+  return old or new
+end
+
+function S.MergeTabs(tabs)
+  local out = {}
+  for _, tab in pairs(tabs or {}) do out = S.Merge(out, tab) end
+  return out
+end
+
 function S.Merge(...)
   local out = {}
   for i = 1, select("#", ...) do
