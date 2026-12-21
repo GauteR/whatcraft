@@ -224,7 +224,7 @@ function WhatCraft.DebugForm(say)
     end
   end
   say("reagent slots found: " .. n .. ", source line placement: " .. tostring(form and form.whatCraftPlacement) ..
-    ", optional slots present: " .. tostring(form and form.whatCraftHasOptional))
+    ", extraSlotFrames: " .. tostring(form and type(form.extraSlotFrames) == "table"))
 end
 
 -- Layout of the recipe pane: every named frame/region of the form with its position and anchor.

@@ -137,47 +137,55 @@ local function EachSlot(form, fn)
 end
 
 -- One line for the whole recipe: crafts per stored source, each counted only when that source
--- covers every reagent (a lone reagent never counts as a craft). Placed on the "Reagents:" heading row;
--- below the reagents there is no free space (the "To Craft" text follows directly).
-local function HeadingOf(form)
-  local wanted = SPELL_REAGENTS or "Reagents:"
-  local function isHeading(r)
-    return r and r.GetObjectType and r:GetObjectType() == "FontString" and r:GetText() == wanted
-  end
-  if isHeading(form.Reagents) then return form.Reagents end
-  for _, region in ipairs({ form:GetRegions() }) do
-    if isHeading(region) then return region end
-  end
-end
-
+-- covers every reagent (a lone reagent never counts as a craft). It sits directly below the reagents
+-- in its own frame, registered in `form.extraSlotFrames` so that layouts which anchor below the
+-- lowest reagent frame (Auctionator's "To Craft / Profit" block does) move below our line.
 local function RecipeReagents(form)
-  local out, highest, highestTop, lowest, lowestBottom, hasOptional = {}, nil, nil, nil, nil, false
+  local out = {}
   local basic = (Enum and Enum.CraftingReagentType and Enum.CraftingReagentType.Basic) or 1
   EachSlot(form, function(slot)
     local schematic = slot.reagentSlotSchematic
-    if schematic.reagentType ~= basic then hasOptional = true end
     if schematic.reagentType == basic and (schematic.quantityRequired or 0) > 0 then
       local ids = {}
       for _, r in ipairs(schematic.reagents or {}) do
         if r.itemID then ids[#ids + 1] = r.itemID end
       end
       if #ids > 0 then out[#out + 1] = { ids = ids, count = schematic.quantityRequired } end
-      local top = slot.GetTop and slot:GetTop() or 0
-      if not highest or top > highestTop then highest, highestTop = slot, top end
-      local bottom = slot.GetBottom and slot:GetBottom() or 0
-      if not lowest or bottom < lowestBottom then lowest, lowestBottom = slot, bottom end
     end
   end)
-  return out, highest, lowest, hasOptional
+  return out
+end
+
+local LINE_HEIGHT = 14
+
+local function SourceFrame(form)
+  if form.whatCraftFrame then return form.whatCraftFrame end
+  local frame = CreateFrame("Frame", nil, form)
+  frame:SetSize(250, LINE_HEIGHT)
+  frame.text = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  frame.text:SetPoint("TOPLEFT")
+  frame.text:SetJustifyH("LEFT")
+  frame:Hide()
+  form.whatCraftFrame = frame
+  if type(form.extraSlotFrames) == "table" then table.insert(form.extraSlotFrames, frame) end
+  return frame
+end
+
+-- Layouts anchored below the reagents (Auctionator) re-run their placement after ours.
+local function ReflowSiblings(form)
+  for _, child in ipairs({ form:GetChildren() }) do
+    if child ~= form.whatCraftFrame and type(child.ShowIfRelevant) == "function" then
+      pcall(child.ShowIfRelevant, child)
+    end
+  end
 end
 
 local function UpdateSourceLine(form)
-  local fs = form.whatCraftSources
-  local text, anchorSlot, lastSlot, hasOptional
-  if Config.REAGENT_SOURCES and IsEnchanting() then
-    local reagents
-    reagents, anchorSlot, lastSlot, hasOptional = RecipeReagents(form)
-    if #reagents > 0 and anchorSlot then
+  local frame = form.whatCraftFrame
+  local text
+  if Config.REAGENT_SOURCES and IsEnchanting() and form.Reagents then
+    local reagents = RecipeReagents(form)
+    if #reagents > 0 then
       local b = Stock.Breakdown(reagents, WhatCraft.GetDB(), WhatCraft.Context())
       text = Stock.FormatSources(b, function(key) return WhatCraft:T("SOURCE_" .. key) end, function(key, part)
         return "|c" .. (Config.SOURCE_COLORS[key] or Config.COLOR) .. part .. "|r"
@@ -185,31 +193,19 @@ local function UpdateSourceLine(form)
     end
   end
   if not text then
-    if fs then fs:Hide() end
+    if frame and frame:IsShown() then
+      frame:Hide()
+      ReflowSiblings(form)
+    end
     return
   end
-  if not fs then
-    fs = form:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    fs:SetJustifyH("LEFT")
-    form.whatCraftSources = fs
-  end
-  fs:ClearAllPoints()
-  form.whatCraftHasOptional = hasOptional
-  local heading = HeadingOf(form)
-  if hasOptional and lastSlot then
-    -- Room below the reagents: the "Optional ..." section follows.
-    fs:SetPoint("TOPLEFT", lastSlot.Text or lastSlot, "BOTTOMLEFT", 0, -2)
-    form.whatCraftPlacement = "below"
-  elseif heading then
-    -- The heading's frame can be wider than its text; start after the measured text.
-    fs:SetPoint("LEFT", heading, "LEFT", (heading:GetStringWidth() or 60) + 10, 0)
-    form.whatCraftPlacement = "heading"
-  else -- fallback: on the heading row, clear of the "Reagents:" text (about 70px from the slot edge)
-    fs:SetPoint("BOTTOMLEFT", anchorSlot, "TOPLEFT", 80, 8)
-    form.whatCraftPlacement = "fallback"
-  end
-  fs:SetText(text)
-  fs:Show()
+  frame = SourceFrame(form)
+  frame:ClearAllPoints()
+  frame:SetPoint("TOPLEFT", form.Reagents, "BOTTOMLEFT", 0, -2)
+  frame.text:SetText(text)
+  frame:Show()
+  form.whatCraftPlacement = "below"
+  ReflowSiblings(form)
 end
 
 local function RefreshForm()
