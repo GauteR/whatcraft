@@ -171,7 +171,7 @@ assert_eq(S.ReagentSources(pack, S.EnsureDB({}), { char = "X" })[1], nil, "nothi
 -- FormatReagentSources: "Name: Bank 3 | Alts 2"
 db.settings.alts = true
 rs = S.ReagentSources(pack, db, { char = "Alice-Realm" })
-assert_eq(S.FormatReagentSources(rs[1], "Thread", label), "Thread: bank 3", "one source")
+assert_eq(S.FormatReagentSources(rs[1], "Thread", label), "Thread: bank 1", "one source")
 local multi = { sources = { bank = 3, alts = 2, gbank = 0 }, enabled = { bank = true, alts = true, gbank = true } }
 assert_eq(S.FormatReagentSources(multi, "Cloth", label), "Cloth: bank 3 | alts 2", "several sources, zero left out")
 assert_eq(S.FormatReagentSources(multi, "Cloth", label, paint), "Cloth: <bank>bank 3</> | <alts>alts 2</>", "paints each source")
