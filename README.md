@@ -1,6 +1,6 @@
-# WhatCraft: Enchanting
+# WhatCraft
 
-World of Warcraft: **Forever** addon (`Interface: 16001`). In the Enchanting window it shows how many times each recipe can be crafted from the materials you have stored, and from which source they come.
+World of Warcraft: **Forever** addon (`Interface: 16001`) with one module per profession; more professions will follow. Current module: **Enchanting**. In the Enchanting window it shows how many times each recipe can be crafted from the materials you have stored, and from which source they come.
 
 ## Sources
 
@@ -18,7 +18,7 @@ In the recipe pane, one line under the reagents lists the crafts each stored sou
 
 ## Options
 
-Esc > Options > AddOns > WhatCraft: Enchanting, or `/whatcraft enchanting options`. Settings are saved at once for the whole account:
+Esc > Options > AddOns > WhatCraft, or `/whatcraft enchanting options`. Settings are saved at once for the whole account:
 
 - **Sources:** Bank, Alts, Guild bank (off by default).
 - **Stored data:** every recorded character and guild with its age, a Forget button per character, and Rescan bags.

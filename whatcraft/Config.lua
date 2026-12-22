@@ -2,7 +2,7 @@ WhatCraft = WhatCraft or {}
 
 WhatCraft.Config = {
   ENABLED = true, -- false = no slash module, scan or UI
-  ADDON_NAME = "WhatCraft: Enchanting",
+  ADDON_NAME = "WhatCraft",
   MODULE = "enchanting",
   PROFESSION = "Enchanting", -- English client profession name
   SLASH_COMMAND = "/whatcraft",

@@ -21,12 +21,12 @@ assert_eq(Meta.parse_version("no version here"), nil, "missing VERSION -> nil")
 assert_eq(Meta.version_tag("0.1.0"), "v0.1.0", "version tag prefix")
 assert_eq(Meta.version_tag(""), nil, "empty version -> nil")
 assert_eq(
-  Meta.forever_zip_name("whatcraft-enchanting", "0.1.0"),
-  "whatcraft-enchanting-v0.1.0-forever.zip",
+  Meta.forever_zip_name("whatcraft", "0.1.0"),
+  "whatcraft-v0.1.0-forever.zip",
   "forever zip basename"
 )
 
-local config_path = root .. "/../whatcraft-enchanting/Config.lua"
+local config_path = root .. "/../whatcraft/Config.lua"
 local fh = assert(io.open(config_path, "r"))
 local config_text = fh:read("*a")
 fh:close()
@@ -34,8 +34,8 @@ local version = Meta.parse_version(config_text)
 assert_eq(type(version) == "string" and version ~= "", true, "Config.VERSION present")
 assert_eq(Meta.version_tag(version), "v" .. version, "Config tag matches VERSION")
 assert_eq(
-  Meta.forever_zip_name("whatcraft-enchanting", version),
-  string.format("whatcraft-enchanting-v%s-forever.zip", version),
+  Meta.forever_zip_name("whatcraft", version),
+  string.format("whatcraft-v%s-forever.zip", version),
   "Config zip name"
 )
 

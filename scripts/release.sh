@@ -11,8 +11,8 @@
 # GitHub Release (gh) with notes from CHANGELOG.md and the forever zip asset.
 set -euo pipefail
 
-PACKAGE_NAME="whatcraft-enchanting"
-CONFIG_PATH_REL="whatcraft-enchanting/Config.lua"
+PACKAGE_NAME="whatcraft"
+CONFIG_PATH_REL="whatcraft/Config.lua"
 CHANGELOG_PATH_REL="CHANGELOG.md"
 
 DRY_RUN=0

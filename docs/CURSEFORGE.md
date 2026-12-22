@@ -1,14 +1,14 @@
 <!--
-  CurseForge / Wago project description for WhatCraft: Enchanting.
+  CurseForge / Wago project description for WhatCraft.
   Copy everything below the horizontal rule into the project description (Markdown mode).
   Do not ship this file inside the AddOns zip.
 -->
 
 ---
 
-# WhatCraft: Enchanting
+# WhatCraft
 
-See how many times each **Enchanting** recipe can be crafted from the materials you have stored, for **World of Warcraft: Forever**.
+Profession helpers, one module per profession. **Enchanting** module: see how many times each recipe can be crafted from the materials you have stored, for **World of Warcraft: Forever**.
 
 ## Features
 
@@ -20,7 +20,7 @@ See how many times each **Enchanting** recipe can be crafted from the materials 
 
 ## Settings
 
-Esc > Options > AddOns > WhatCraft: Enchanting: choose which sources are counted and manage stored characters.
+Esc > Options > AddOns > WhatCraft: choose which sources are counted and manage stored characters.
 
 ## Commands
 

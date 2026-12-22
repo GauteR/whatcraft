@@ -24,8 +24,8 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$PackageName = "whatcraft-enchanting"
-$ConfigPathRel = "whatcraft-enchanting\Config.lua"
+$PackageName = "whatcraft"
+$ConfigPathRel = "whatcraft\Config.lua"
 $ChangelogPathRel = "CHANGELOG.md"
 $script:ReleaseVersion = $null
 $script:ChangelogNotesFile = $null
@@ -188,8 +188,8 @@ function Update-Changelog {
     Write-Error "lua not found on PATH (required to update CHANGELOG.md)."
   }
   $dateUtc = [DateTime]::UtcNow.ToString("yyyy-MM-dd")
-  $notesFile = Join-Path ([System.IO.Path]::GetTempPath()) ("whatcraft-enchanting-changelog-notes-" + [guid]::NewGuid().ToString("n") + ".md")
-  $subjectsFile = Join-Path ([System.IO.Path]::GetTempPath()) ("whatcraft-enchanting-changelog-subjects-" + [guid]::NewGuid().ToString("n") + ".txt")
+  $notesFile = Join-Path ([System.IO.Path]::GetTempPath()) ("whatcraft-changelog-notes-" + [guid]::NewGuid().ToString("n") + ".md")
+  $subjectsFile = Join-Path ([System.IO.Path]::GetTempPath()) ("whatcraft-changelog-subjects-" + [guid]::NewGuid().ToString("n") + ".txt")
   $script:ChangelogNotesFile = $notesFile
   $prev = Get-PreviousVersionTag "v$Version"
   if ($prev) {

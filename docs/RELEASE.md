@@ -1,4 +1,4 @@
-# Releasing WhatCraft: Enchanting
+# Releasing WhatCraft
 
 Local packaging uses [BigWigsMods/packager](https://github.com/BigWigsMods/packager) (`release.sh` **v2.7.0**, Forever-aware).
 
@@ -26,7 +26,7 @@ Local packaging uses [BigWigsMods/packager](https://github.com/BigWigsMods/packa
    - `CF_API_TOKEN` — CurseForge
    - `WAGO_API_TOKEN` — Wago Addons  
    Both `scripts/release.ps1` and `scripts/release.sh` load `.release/.env` (and optionally repo-root `.env`) into the process environment before calling the packager. Do not commit either env file. GitHub Releases use `gh` (not `GH_API_TOKEN`).
-3. When CurseForge / Wago projects exist, add these lines to [`whatcraft-enchanting/whatcraft-enchanting.toc`](../whatcraft-enchanting/whatcraft-enchanting.toc):
+3. When CurseForge / Wago projects exist, add these lines to [`whatcraft/whatcraft.toc`](../whatcraft/whatcraft.toc):
    - `## X-Curse-Project-ID: <id>`
    - `## X-Wago-ID: <id>`
 
@@ -119,7 +119,7 @@ Extra packager flags:
 
 ## What gets packaged
 
-[`.pkgmeta`](../.pkgmeta) uses `package-as: whatcraft-enchanting` and `move-folders` so the nested [`whatcraft-enchanting/`](../whatcraft-enchanting/) addon becomes the zip root. `ignore` excludes docs, tests, scripts, and other repo metadata.
+[`.pkgmeta`](../.pkgmeta) uses `package-as: whatcraft` and `move-folders` so the nested [`whatcraft/`](../whatcraft/) addon becomes the zip root. `ignore` excludes docs, tests, scripts, and other repo metadata.
 
 Artifacts land under `.release/` (gitignored except `release.sh` and `.env.example`).
 
