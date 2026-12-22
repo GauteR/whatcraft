@@ -5,12 +5,12 @@ WhatCraft.Config = {
   ADDON_NAME = "WhatCraft",
   -- Feature flag per profession (English client profession name). The user can override it per
   -- profession in Options (WhatCraftDB.settings.professions: auto follows this table, on, off).
-  PROFESSIONS = { Enchanting = true },
+  PROFESSIONS = { Enchanting = true, Tailoring = true },
   SLASH_COMMAND = "/whatcraft",
   COLOR = "ffc29bff", -- light purple: the row count and tooltip headings
   SOURCE_COLORS = { bank = "ffc29bff", alts = "ff69ccf0", gbank = "ff8ce08c" }, -- reagent lines only
   REAGENT_SOURCES = true, -- feature flag: source line under the reagents
   -- Defaults only; the user value lives in WhatCraftDB.settings.
   SOURCES = { bank = true, alts = true, gbank = false },
-  VERSION = "1.1.0",
+  VERSION = "1.2.0",
 }

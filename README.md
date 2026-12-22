@@ -1,6 +1,6 @@
 # WhatCraft
 
-World of Warcraft: **Forever** addon (`Interface: 16001`) that shows, in the Professions window, how many times each recipe can be crafted from the materials you have stored, and from which source they come. Supported professions: **Enchanting**; more will follow. Each profession can be set to Auto, On or Off in Options.
+World of Warcraft: **Forever** addon (`Interface: 16001`) that shows, in the Professions window, how many times each recipe can be crafted from the materials you have stored, and from which source they come. Supported professions: **Enchanting** and **Tailoring**; more will follow. Each profession can be set to Auto, On or Off in Options.
 
 ## Sources
 
