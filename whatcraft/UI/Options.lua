@@ -1,4 +1,4 @@
--- Options -> AddOns -> WhatCraft: Enchanting (Settings canvas).
+-- Options -> AddOns -> WhatCraft (Settings canvas).
 -- Layout mirrors Blizzard AddOns pages: section headers, left labels, right controls,
 -- outer scroll for the page. Settings are saved at once in WhatCraftDB.settings (no Apply button).
 WhatCraft = WhatCraft or {}
@@ -7,7 +7,7 @@ local Options = WhatCraft.Options
 local Config = WhatCraft.Config
 if not (CreateFrame and Config and Config.ENABLED) then return end
 
-local ADDON_FOLDER = "whatcraft-enchanting"
+local ADDON_FOLDER = "whatcraft"
 local CONTENT_WIDTH = 560
 local LABEL_WIDTH = 280
 local CONTROL_X = 320

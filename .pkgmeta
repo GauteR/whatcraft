@@ -1,8 +1,8 @@
-# Repo root is the VCS checkout; addon files live under whatcraft-enchanting/.
-package-as: whatcraft-enchanting
+# Repo root is the VCS checkout; addon files live under whatcraft/.
+package-as: whatcraft
 
 move-folders:
-  whatcraft-enchanting/whatcraft-enchanting: whatcraft-enchanting
+  whatcraft/whatcraft: whatcraft
 
 # CurseForge GitHub webhook reads CHANGELOG.md from repo root; packager uses it for upload notes.
 manual-changelog: CHANGELOG.md

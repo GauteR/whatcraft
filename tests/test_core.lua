@@ -1,6 +1,6 @@
 -- Run: lua tests/test_core.lua
 local root = arg[0]:match("^(.*)[/\\]") or "."
-local addonRoot = root .. "/../whatcraft-enchanting"
+local addonRoot = root .. "/../whatcraft"
 local failures = 0
 local function assert_eq(actual, expected, message)
   if actual ~= expected then

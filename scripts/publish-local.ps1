@@ -1,11 +1,11 @@
 ﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-  Copy the whatcraft-enchanting addon into a local Forever AddOns folder for in-game testing.
+  Copy the whatcraft addon into a local Forever AddOns folder for in-game testing.
 
 .PARAMETER Destination
-  Full path to the AddOns directory (parent of the whatcraft-enchanting folder), or to the
-  whatcraft-enchanting folder itself. Overrides env WHATCRAFT_FOREVER_ADDONS.
+  Full path to the AddOns directory (parent of the whatcraft folder), or to the
+  whatcraft folder itself. Overrides env WHATCRAFT_FOREVER_ADDONS.
 
 .PARAMETER SkipTests
   Skip the lua tests.
@@ -21,7 +21,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$Source = Join-Path $RepoRoot "whatcraft-enchanting"
+$Source = Join-Path $RepoRoot "whatcraft"
 
 # Read Config.VERSION for local TOC substitution (packager uses @project-version@ at release).
 function Get-ConfigVersion {
@@ -61,7 +61,7 @@ function Resolve-ForeverAddOnsDir {
 
   if ($Explicit) {
     $p = $Explicit.TrimEnd('\', '/')
-    if ((Split-Path -Leaf $p) -eq "whatcraft-enchanting") {
+    if ((Split-Path -Leaf $p) -eq "whatcraft") {
       return (Split-Path -Parent $p)
     }
     return $p
@@ -69,7 +69,7 @@ function Resolve-ForeverAddOnsDir {
 
   if ($env:WHATCRAFT_FOREVER_ADDONS) {
     $p = $env:WHATCRAFT_FOREVER_ADDONS.TrimEnd('\', '/')
-    if ((Split-Path -Leaf $p) -eq "whatcraft-enchanting") {
+    if ((Split-Path -Leaf $p) -eq "whatcraft") {
       return (Split-Path -Parent $p)
     }
     return $p
@@ -86,7 +86,7 @@ function Resolve-ForeverAddOnsDir {
     }
     if ($pathLine) {
       $p = $pathLine.TrimEnd('\', '/')
-      if ((Split-Path -Leaf $p) -eq "whatcraft-enchanting") {
+      if ((Split-Path -Leaf $p) -eq "whatcraft") {
         return (Split-Path -Parent $p)
       }
       return $p
@@ -107,8 +107,8 @@ function Resolve-ForeverAddOnsDir {
   return $null
 }
 
-if (-not (Test-Path (Join-Path $Source "whatcraft-enchanting.toc"))) {
-  Write-Error "Missing addon source at $Source (expected whatcraft-enchanting.toc)."
+if (-not (Test-Path (Join-Path $Source "whatcraft.toc"))) {
+  Write-Error "Missing addon source at $Source (expected whatcraft.toc)."
 }
 
 if (-not $SkipTests) {
@@ -137,7 +137,7 @@ if (-not (Test-Path $addonsDir)) {
   Write-Error "AddOns directory does not exist: $addonsDir"
 }
 
-$target = Join-Path $addonsDir "whatcraft-enchanting"
+$target = Join-Path $addonsDir "whatcraft"
 Write-Host "==> Publishing $Source"
 Write-Host "    -> $target"
 
@@ -151,13 +151,18 @@ if ($WhatIf) {
   return
 }
 
+# Pre-rename install (whatcraft-enchanting) would load beside this one and double-register WhatCraftDB.
+$legacy = Join-Path $addonsDir "whatcraft-enchanting"
+if (Test-Path $legacy) {
+  Remove-Item -LiteralPath $legacy -Recurse -Force
+}
 if (Test-Path $target) {
   Remove-Item -LiteralPath $target -Recurse -Force
 }
 New-Item -ItemType Directory -Path $target -Force | Out-Null
 Copy-Item -Path (Join-Path $Source "*") -Destination $target -Recurse -Force
 
-$toc = Join-Path $target "whatcraft-enchanting.toc"
+$toc = Join-Path $target "whatcraft.toc"
 if (-not (Test-Path $toc)) {
   Write-Error "Publish failed: missing $toc"
 }

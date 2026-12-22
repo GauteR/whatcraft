@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copy the whatcraft-enchanting addon into a local Forever AddOns folder for in-game testing.
+# Copy the whatcraft addon into a local Forever AddOns folder for in-game testing.
 #
 # Usage:
 #   ./scripts/publish-local.sh
@@ -33,7 +33,7 @@ done
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-SOURCE="$REPO_ROOT/whatcraft-enchanting"
+SOURCE="$REPO_ROOT/whatcraft"
 
 # Read Config.VERSION for local TOC substitution (packager uses @project-version@ at release).
 get_config_version() {
@@ -69,7 +69,7 @@ set_published_toc_version() {
 
 normalize_addons_dir() {
   local p="${1%/}"
-  if [[ "$(basename "$p")" == "whatcraft-enchanting" ]]; then
+  if [[ "$(basename "$p")" == "whatcraft" ]]; then
     dirname "$p"
   else
     printf '%s\n' "$p"
@@ -123,8 +123,8 @@ resolve_forever_addons_dir() {
   return 1
 }
 
-if [[ ! -f "$SOURCE/whatcraft-enchanting.toc" ]]; then
-  echo "Missing addon source at $SOURCE (expected whatcraft-enchanting.toc)." >&2
+if [[ ! -f "$SOURCE/whatcraft.toc" ]]; then
+  echo "Missing addon source at $SOURCE (expected whatcraft.toc)." >&2
   exit 1
 fi
 
@@ -152,7 +152,7 @@ if [[ ! -d "$ADDONS_DIR" ]]; then
   exit 1
 fi
 
-TARGET="$ADDONS_DIR/whatcraft-enchanting"
+TARGET="$ADDONS_DIR/whatcraft"
 echo "==> Publishing $SOURCE"
 echo "    -> $TARGET"
 
@@ -166,16 +166,18 @@ if [[ $DRY_RUN -eq 1 ]]; then
   exit 0
 fi
 
+# Pre-rename install (whatcraft-enchanting) would load beside this one and double-register WhatCraftDB.
+rm -rf "$ADDONS_DIR/whatcraft-enchanting"
 rm -rf "$TARGET"
 mkdir -p "$TARGET"
-# Copy contents (not the whatcraft-enchanting directory itself as an extra nesting level).
+# Copy contents (not the whatcraft directory itself as an extra nesting level).
 cp -a "$SOURCE"/. "$TARGET"/
 
-if [[ ! -f "$TARGET/whatcraft-enchanting.toc" ]]; then
-  echo "Publish failed: missing $TARGET/whatcraft-enchanting.toc" >&2
+if [[ ! -f "$TARGET/whatcraft.toc" ]]; then
+  echo "Publish failed: missing $TARGET/whatcraft.toc" >&2
   exit 1
 fi
 
-set_published_toc_version "$TARGET/whatcraft-enchanting.toc" "$VERSION"
+set_published_toc_version "$TARGET/whatcraft.toc" "$VERSION"
 
 echo "==> Done. Reload the Forever client (/reload) or restart to load changes."
