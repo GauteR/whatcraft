@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: WhatCraft
-## Notes: Profession helpers. Enchanting: shows how many times each recipe can be crafted from bank, alt and guild bank materials.
+## Notes: Profession helpers. Shows how many times each recipe can be crafted from bank, alt and guild bank materials.
 ## Author: GauteR
 ## Version: @project-version@
 ## DefaultState: enabled
@@ -8,6 +8,7 @@
 
 Config.lua
 Locale\enUS.lua
+Professions.lua
 Dispatch.lua
 Craftable.lua
 Stock.lua

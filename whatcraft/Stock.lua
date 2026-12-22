@@ -52,6 +52,7 @@ function S.EnsureDB(db)
   db.characters = db.characters or {}
   db.guilds = db.guilds or {}
   db.settings = db.settings or {}
+  db.settings.professions = db.settings.professions or {}
   local defaults = (WhatCraft.Config and WhatCraft.Config.SOURCES) or { bank = true, alts = true, gbank = false }
   for _, key in ipairs(SOURCES) do
     if db.settings[key] == nil then db.settings[key] = defaults[key] and true or false end
@@ -127,18 +128,36 @@ function S.Breakdown(reagents, db, ctx)
   return out
 end
 
--- "Bank 3 | Alts 2": enabled stored sources whose stock covers the whole recipe (Breakdown counts); nil if none.
--- `paint(key, text)` optionally wraps each part (used for per-source colors).
-function S.FormatSources(src, label, paint)
+-- The pooled crafts (own bags plus enabled sources) and what each source adds to them, adding the
+-- sources in order: bags, then bank, alts, gbank. The additions sum to the total.
+-- Returns { total = n, parts = { { key = "bags"|"bank"|..., count = n }, ... } } (zero parts left out), nil if none.
+function S.Contributions(reagents, db, ctx)
+  local Count = WhatCraft.Craftable.Count
+  local stock = S.ForSource(db, "bags", ctx)
+  local previous = Count(reagents, stock)
   local parts = {}
+  if previous > 0 then parts[1] = { key = "bags", count = previous } end
   for _, key in ipairs(SOURCES) do
-    if src.enabled[key] and (src[key] or 0) > 0 then
-      local part = label(key) .. " " .. src[key]
-      parts[#parts + 1] = paint and paint(key, part) or part
+    if db.settings[key] then
+      stock = S.Merge(stock, S.ForSource(db, key, ctx))
+      local now = Count(reagents, stock)
+      if now > previous then parts[#parts + 1] = { key = key, count = now - previous } end
+      previous = now
     end
   end
-  if #parts == 0 then return nil end
-  return table.concat(parts, " | ")
+  if previous <= 0 then return nil end
+  return { total = previous, parts = parts }
+end
+
+-- "Crafts: Bags: 2 Bank: 1 Alts: 2" (what each source adds). `paint(key, text)` optionally wraps each part.
+function S.FormatContributions(c, title, label, paint)
+  if not c then return nil end
+  local parts = {}
+  for _, p in ipairs(c.parts) do
+    local text = label(p.key) .. ": " .. p.count
+    parts[#parts + 1] = paint and paint(p.key, text) or text
+  end
+  return title .. ": " .. table.concat(parts, " ")
 end
 
 function S.Forget(db, key)

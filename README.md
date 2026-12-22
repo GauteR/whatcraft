@@ -1,6 +1,6 @@
 # WhatCraft
 
-World of Warcraft: **Forever** addon (`Interface: 16001`) with one module per profession; more professions will follow. Current module: **Enchanting**. In the Enchanting window it shows how many times each recipe can be crafted from the materials you have stored, and from which source they come.
+World of Warcraft: **Forever** addon (`Interface: 16001`) that shows, in the Professions window, how many times each recipe can be crafted from the materials you have stored, and from which source they come. Supported professions: **Enchanting**; more will follow. Each profession can be set to Auto, On or Off in Options.
 
 ## Sources
 
@@ -12,14 +12,15 @@ World of Warcraft: **Forever** addon (`Interface: 16001`) with one module per pr
 
 The current character's bags are always counted (the game shows them natively).
 
-Each recipe row gets a purple `[N]` (hidden when 0): the **extra** crafts the enabled stored sources give beyond your bags, because the game already shows the bag count itself. Withdrawing mats from the bank therefore lowers N and raises the game's own count. The recipe tooltip lists the count per source (bags, bank, alts, guild bank) and the total. Pooled mats can craft more than the per-source numbers add up to, so the total is computed from the combined stock.
+Each recipe row gets a purple `[N]` (hidden when 0): the total number of crafts from your bags plus all enabled stored sources pooled, so mats spread over bank, alts and guild bank still add up. The recipe tooltip lists the count per source (bags, bank, alts, guild bank) and the total; the total is computed from the combined stock, so it can be higher than the per-source numbers add up to.
 
-In the recipe pane, one line under the reagents lists the crafts each stored source gives for the whole recipe, for example `Bank 3 | Alts 2` (a source counts only when it covers every reagent; bags are shown by the game; sources that are off or empty are left out). It is always on; `Config.REAGENT_SOURCES = false` is a developer flag that removes it.
+In the recipe pane, one line below the reagents shows the crafts you can make from the pooled mats and which sources they come from, for example `Crafts: Bags: 2 Bank: 1 Alts: 2`. Each number is what that source adds, counting bags first and then bank, alts and guild bank, so they sum to the number on the recipe row. Sources that are off or add nothing are left out; the line is hidden when nothing can be crafted. It is always on; `Config.REAGENT_SOURCES = false` is a developer flag that removes it.
 
 ## Options
 
-Esc > Options > AddOns > WhatCraft, or `/whatcraft enchanting options`. Settings are saved at once for the whole account:
+Esc > Options > AddOns > WhatCraft, or `/whatcraft <profession> options`. Settings are saved at once for the whole account:
 
+- **Professions:** Auto (follows the addon default), On or Off per profession.
 - **Sources:** Bank, Alts, Guild bank (off by default).
 - **Stored data:** every recorded character and guild with its age, a Forget button per character, and Rescan bags.
 
@@ -34,11 +35,11 @@ The `/whatcraft` root is shared by all WhatCraft modules; the first word selects
 | Command | Effect |
 | --- | --- |
 | `/whatcraft` | List loaded modules |
-| `/whatcraft enchanting` | Status: source toggles, stored characters and snapshot ages |
-| `/whatcraft enchanting bank\|alts\|gbank [on\|off\|toggle]` | Enable or disable a source (toggle if no value) |
-| `/whatcraft enchanting forget <Name-Realm>` | Remove a stored character |
-| `/whatcraft enchanting scan` | Rescan bags now |
-| `/whatcraft enchanting options` | Open the settings page |
+| `/whatcraft <profession>` | Status: source toggles, stored characters and snapshot ages |
+| `/whatcraft <profession> bank\|alts\|gbank [on\|off\|toggle]` | Enable or disable a source (toggle if no value) |
+| `/whatcraft <profession> forget <Name-Realm>` | Remove a stored character |
+| `/whatcraft <profession> scan` | Rescan bags now |
+| `/whatcraft <profession> options` | Open the settings page |
 
 `Config.ENABLED = false` removes the slash module, scanning and UI.
 

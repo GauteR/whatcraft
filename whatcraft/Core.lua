@@ -68,6 +68,11 @@ end
 local function Status()
   local db = WhatCraft.GetDB()
   Say(L("STATUS_HEADER"))
+  for _, name in ipairs(WhatCraft.Professions.Names(Config)) do
+    local mode = WhatCraft.Professions.Mode(db, name)
+    local enabled = WhatCraft.Professions.IsEnabled(name, Config, db)
+    Say(L("STATUS_PROFESSION", name, L("MODE_" .. mode), enabled and L("ON") or L("OFF")))
+  end
   for _, key in ipairs(Stock.SOURCES) do
     Say(L("STATUS_SOURCE", L("SOURCE_" .. key), db.settings[key] and L("ON") or L("OFF")))
   end
@@ -113,6 +118,10 @@ local f = CreateFrame("Frame")
 f:RegisterEvent("PLAYER_LOGIN")
 f:SetScript("OnEvent", function()
   WhatCraft.GetDB()
-  WhatCraft.Dispatch.Register(Config.MODULE, Handle)
+  -- One module name per supported profession, all on the same handler: sources, settings and
+  -- stored data are account-wide.
+  for _, module in ipairs(WhatCraft.Professions.ModuleNames(Config)) do
+    WhatCraft.Dispatch.Register(module, Handle)
+  end
   WhatCraft.Dispatch.Install()
 end)
