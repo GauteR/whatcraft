@@ -173,11 +173,6 @@ end
 local LINE_HEIGHT = 14
 local SOURCE_WIDTH = 280
 
-local function ItemName(id)
-  local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)
-  if not name and C_Item and C_Item.GetItemInfo then name = C_Item.GetItemInfo(id) end
-  return name or ("item:" .. id)
-end
 
 local function SourceFrame(form)
   local st = St(form)
@@ -225,16 +220,10 @@ local function UpdateSourceLine(form)
   if Config.REAGENT_SOURCES and IsSupportedProfession() and form.Reagents then
     local reagents = RecipeReagents(form)
     if #reagents > 0 then
-      local b = Stock.Breakdown(reagents, WhatCraft.GetDB(), WhatCraft.Context())
-      local label = function(key) return WhatCraft:T("SOURCE_" .. key) end
-      local paint = function(key, part) return "|c" .. (Config.SOURCE_COLORS[key] or Config.COLOR) .. part .. "|r" end
-      local lines = { Stock.FormatSources(b, label, paint) }
-      -- Where to fetch each reagent the bags do not cover (mats spread over several sources).
-      for _, entry in ipairs(Stock.ReagentSources(reagents, WhatCraft.GetDB(), WhatCraft.Context())) do
-        local line = Stock.FormatReagentSources(entry, ItemName(entry.reagent.ids[1]), label, paint)
-        if line then lines[#lines + 1] = line end
-      end
-      if #lines > 0 then text = table.concat(lines, "\n") end
+      -- Crafts from the pooled mats and what each source adds to them.
+      local c = Stock.Contributions(reagents, WhatCraft.GetDB(), WhatCraft.Context())
+      text = Stock.FormatContributions(c, WhatCraft:T("TOTAL_CRAFTS"), function(key) return WhatCraft:T("SOURCE_" .. key) end,
+        function(key, part) return "|c" .. (Config.SOURCE_COLORS[key] or Config.COLOR) .. part .. "|r" end)
     end
   end
   if not text then

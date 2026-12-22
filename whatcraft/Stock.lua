@@ -128,70 +128,36 @@ function S.Breakdown(reagents, db, ctx)
   return out
 end
 
--- "Bank 3 | Alts 2": enabled stored sources whose stock covers the whole recipe (Breakdown counts); nil if none.
--- `paint(key, text)` optionally wraps each part (used for per-source colors).
-function S.FormatSources(src, label, paint)
+-- The pooled crafts (own bags plus enabled sources) and what each source adds to them, adding the
+-- sources in order: bags, then bank, alts, gbank. The additions sum to the total.
+-- Returns { total = n, parts = { { key = "bags"|"bank"|..., count = n }, ... } } (zero parts left out), nil if none.
+function S.Contributions(reagents, db, ctx)
+  local Count = WhatCraft.Craftable.Count
+  local stock = S.ForSource(db, "bags", ctx)
+  local previous = Count(reagents, stock)
   local parts = {}
+  if previous > 0 then parts[1] = { key = "bags", count = previous } end
   for _, key in ipairs(SOURCES) do
-    if src.enabled[key] and (src[key] or 0) > 0 then
-      local part = label(key) .. " " .. src[key]
-      parts[#parts + 1] = paint and paint(key, part) or part
+    if db.settings[key] then
+      stock = S.Merge(stock, S.ForSource(db, key, ctx))
+      local now = Count(reagents, stock)
+      if now > previous then parts[#parts + 1] = { key = key, count = now - previous } end
+      previous = now
     end
   end
-  if #parts == 0 then return nil end
-  return table.concat(parts, " | ")
+  if previous <= 0 then return nil end
+  return { total = previous, parts = parts }
 end
 
-local function ItemCount(stock, reagent)
-  if reagent.ids then
-    local n = 0
-    for _, id in ipairs(reagent.ids) do n = n + (stock[id] or 0) end
-    return n
-  end
-  return stock[reagent.id] or 0
-end
-
--- Where to fetch each reagent the bags do not cover: one entry per such reagent that an enabled stored
--- source holds enough of for a craft: { reagent, sources = { bank = n, alts = n, gbank = n }, enabled },
--- n = crafts that source's stock of this reagent allows (floor(items / needed)), at most the pool's crafts.
-function S.ReagentSources(reagents, db, ctx)
-  local stocks, enabled = {}, {}
-  for _, key in ipairs(SOURCES) do
-    enabled[key] = db.settings[key] and true or false
-    stocks[key] = S.ForSource(db, key, ctx)
-  end
-  local bags = S.ForSource(db, "bags", ctx)
-  -- No number may exceed the crafts the whole pool can make (the row's [N]); a pool that cannot
-  -- craft at all lists nothing.
-  local cap = WhatCraft.Craftable.Count(reagents, S.Pool(db, ctx))
-  local out = {}
-  if cap <= 0 then return out end
-  for _, r in ipairs(reagents or {}) do
-    if ItemCount(bags, r) < (r.count or 0) then
-      local entry, any = { reagent = r, sources = {}, enabled = enabled }, false
-      for _, key in ipairs(SOURCES) do
-        local n = enabled[key] and math.min(cap, math.floor(ItemCount(stocks[key], r) / r.count)) or 0
-        entry.sources[key] = n
-        if n > 0 then any = true end
-      end
-      if any then out[#out + 1] = entry end
-    end
-  end
-  return out
-end
-
--- "Name: Bank 3 | Alts 2" for one ReagentSources entry; nil if no enabled source holds any.
-function S.FormatReagentSources(entry, name, label, paint)
+-- "Total crafts: 5 (Bags 2 | Bank 1 | Alts 2)". `paint(key, text)` optionally wraps each part.
+function S.FormatContributions(c, title, label, paint)
+  if not c then return nil end
   local parts = {}
-  for _, key in ipairs(SOURCES) do
-    local n = entry.sources[key] or 0
-    if n > 0 then
-      local part = label(key) .. " " .. n
-      parts[#parts + 1] = paint and paint(key, part) or part
-    end
+  for _, p in ipairs(c.parts) do
+    local text = label(p.key) .. " " .. p.count
+    parts[#parts + 1] = paint and paint(p.key, text) or text
   end
-  if #parts == 0 then return nil end
-  return name .. ": " .. table.concat(parts, " | ")
+  return title .. ": " .. c.total .. " (" .. table.concat(parts, " | ") .. ")"
 end
 
 function S.Forget(db, key)

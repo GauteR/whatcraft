@@ -18,6 +18,7 @@ WhatCraft.L = {
   SOURCE_alts = "Alts",
   SOURCE_gbank = "Guild bank",
   TOTAL = "Total (all)",
+  TOTAL_CRAFTS = "Total crafts",
   TOOLTIP_TITLE = "Craftable from stored mats",
   SET = "%s is now %s.",
   FORGOT = "Removed %s.",

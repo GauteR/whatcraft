@@ -95,24 +95,6 @@ assert_eq(S.Age(0, 7200), "2h", "Age hours")
 assert_eq(S.Age(0, 3 * 86400), "3d", "Age days")
 assert_eq(S.Age(0, 600), "10m", "Age minutes")
 
--- FormatSources on a recipe breakdown: a source counts only when it covers every reagent
-db = S.EnsureDB({})
-db.characters["Alice-Realm"] = { bags = {}, bank = { [5] = 10 } } -- only one of three reagents
-db.characters["Bob-Realm"] = { bags = { [5] = 2, [6] = 2, [7] = 2 }, bank = {} }
-db.guilds["Guild-Realm"] = { items = { [5] = 30, [6] = 30, [7] = 30 } }
-local recipe = { { id = 5, count = 1 }, { id = 6, count = 1 }, { id = 7, count = 1 } }
-local ctx2 = { char = "Alice-Realm", guild = "Guild-Realm" }
-local bd = S.Breakdown(recipe, db, ctx2)
-local label = function(k) return k end
-assert_eq(bd.bank, 0, "10 of one reagent alone craft nothing")
-assert_eq(S.FormatSources(bd, label), "alts 2", "line shows only sources covering the whole recipe")
-db.settings.gbank = true
-bd = S.Breakdown(recipe, db, ctx2)
-assert_eq(S.FormatSources(bd, label), "alts 2 | gbank 30", "format includes enabled gbank")
-local paint = function(key, text) return "<" .. key .. ">" .. text .. "</>" end
-assert_eq(S.FormatSources(bd, label, paint), "<alts>alts 2</> | <gbank>gbank 30</>", "format paints each source")
-assert_eq(S.FormatSources(S.Breakdown(recipe, S.EnsureDB({}), { char = "X" }), label), nil, "nothing stored -> nil")
-
 -- KeepOnEmpty: a read with no slots (bags not loaded, e.g. at logout) must not replace a good snapshot
 local old = { [1] = 5 }
 local new = { [2] = 1 }
@@ -148,46 +130,41 @@ assert_eq(#grows, 1, "one stored guild")
 assert_eq(grows[1].kinds, 2, "guild item kinds")
 assert_eq(grows[1].age, "2m", "guild age")
 
--- ReagentSources: per reagent the bags do not cover, the crafts each stored source allows,
--- capped at the crafts the whole pool can make (so no number exceeds the row's [N]).
+-- Contributions: the pooled crafts and what each source adds to them (bags, then bank, alts, gbank)
+local one = { { id = 1, count = 1 } }
+db = S.EnsureDB({})
+db.characters["Alice-Realm"] = { bags = { [1] = 2 }, bank = { [1] = 1 } }
+db.characters["Bob-Realm"] = { bags = { [1] = 2 }, bank = {} }
+local me = { char = "Alice-Realm" }
+local c = S.Contributions(one, db, me)
+assert_eq(c.total, 5, "pooled crafts")
+local function show(parts)
+  local out = {}
+  for _, p in ipairs(parts) do out[#out + 1] = p.key .. p.count end
+  return table.concat(out, ",")
+end
+local allSources = c
+assert_eq(show(c.parts), "bags2,bank1,alts2", "each source's addition sums to the total")
+db.settings.alts = false
+c = S.Contributions(one, db, me)
+assert_eq(c.total .. ":" .. show(c.parts), "3:bags2,bank1", "disabled source adds nothing")
+
+-- Mats split over sources: 83 bolts + 5 thread on an alt, leather in bags -> 1 craft from the alts
 local silk = { { ids = { 1 }, count = 3 }, { ids = { 2 }, count = 2 }, { ids = { 3 }, count = 3 } }
 db = S.EnsureDB({})
 db.characters["Alice-Realm"] = { bags = { [2] = 2 }, bank = {} }
 db.characters["Bob-Realm"] = { bags = { [1] = 83, [3] = 5 }, bank = {} }
-local me = { char = "Alice-Realm" }
-assert_eq(S.Breakdown(silk, db, me).total, 1, "83 bolts but 5 thread (needs 3): 1 craft")
-local rs = S.ReagentSources(silk, db, me)
-assert_eq(#rs, 2, "leather is covered by bags: skipped")
-assert_eq(rs[1].reagent, silk[1], "entry keeps its reagent")
-assert_eq(rs[1].sources.alts, 1, "83 bolts = 27 crafts, capped at the pool's 1")
-assert_eq(rs[2].sources.alts, 1, "5 thread = 1 craft")
-assert_eq(rs[1].sources.bank, 0, "nothing in the bank")
+c = S.Contributions(silk, db, me)
+assert_eq(c.total .. ":" .. show(c.parts), "1:alts1", "bottleneck thread gives 1 craft, all from alts")
+assert_eq(S.Contributions(silk, S.EnsureDB({}), { char = "X" }), nil, "nothing craftable -> nil")
 
-db.characters["Alice-Realm"].bags[2] = 6
-db.characters["Bob-Realm"].bags[3] = 9
-assert_eq(S.Breakdown(silk, db, me).total, 3, "more leather and thread: 3 crafts")
-rs = S.ReagentSources(silk, db, me)
-assert_eq(rs[1].sources.alts, 3, "27 bolt crafts capped at 3")
-assert_eq(rs[2].sources.alts, 3, "9 thread = 3 crafts")
-
-local ids = { { ids = { 7, 8 }, count = 3 } }
-db = S.EnsureDB({})
-db.characters["Alice-Realm"] = { bags = {}, bank = { [7] = 3 } }
-db.characters["Bob-Realm"] = { bags = { [8] = 3 }, bank = {} }
-rs = S.ReagentSources(ids, db, me)
-assert_eq(rs[1].sources.bank, 1, "quality variants pool per source (bank)")
-assert_eq(rs[1].sources.alts, 1, "quality variants pool per source (alts)")
-db.settings.alts = false
-assert_eq(S.ReagentSources(ids, db, me)[1].sources.alts, 0, "disabled source counts 0")
-db.settings.bank = false
-assert_eq(S.ReagentSources(ids, db, me)[1], nil, "pool cannot craft -> nothing listed")
-assert_eq(S.ReagentSources(silk, S.EnsureDB({}), { char = "X" })[1], nil, "nothing stored -> no entries")
-
--- FormatReagentSources: "Name: Bank 3 | Alts 2"
-local multi = { sources = { bank = 3, alts = 2, gbank = 0 }, enabled = { bank = true, alts = true, gbank = true } }
-assert_eq(S.FormatReagentSources(multi, "Cloth", label), "Cloth: bank 3 | alts 2", "several sources, zero left out")
-assert_eq(S.FormatReagentSources(multi, "Cloth", label, paint), "Cloth: <bank>bank 3</> | <alts>alts 2</>", "paints each source")
-assert_eq(S.FormatReagentSources({ sources = { bank = 0, alts = 0, gbank = 0 }, enabled = {} }, "X", label), nil, "no stock -> nil")
+-- FormatContributions: "Total crafts: 5 (Bags 2 | Bank 1 | Alts 2)"
+local function lbl(k) return k end
+assert_eq(S.FormatContributions(allSources, "Total crafts", lbl),
+  "Total crafts: 5 (bags 2 | bank 1 | alts 2)", "format")
+local paint2 = function(key, text) return "<" .. key .. ">" .. text .. "</>" end
+assert_eq(S.FormatContributions({ total = 2, parts = { { key = "bank", count = 2 } } }, "T", lbl, paint2),
+  "T: 2 (<bank>bank 2</>)", "paints each source")
 
 if failures > 0 then
   print(string.format("%d failure(s)", failures))
