@@ -14,7 +14,7 @@ The current character's bags are always counted (the game shows them natively).
 
 Each recipe row gets a purple `[N]` (hidden when 0): the total number of crafts from your bags plus all enabled stored sources pooled, so mats spread over bank, alts and guild bank still add up. The recipe tooltip lists the count per source (bags, bank, alts, guild bank) and the total; the total is computed from the combined stock, so it can be higher than the per-source numbers add up to.
 
-In the recipe pane, one line under the reagents lists the crafts each stored source gives for the whole recipe, for example `Bank 3 | Alts 2` (a source counts only when it covers every reagent; bags are shown by the game; sources that are off or empty are left out). It is always on; `Config.REAGENT_SOURCES = false` is a developer flag that removes it.
+In the recipe pane, a text block below the reagents shows where the stored mats are. First one line with the crafts each stored source gives for the whole recipe, for example `Bank 3 | Alts 2` (a source counts only when it covers every reagent by itself). Then one line per reagent your bags do not cover, with the item counts in each enabled source, for example `Bolt of Silk Cloth: Bank 3 | Alts 2`. This explains the row number when the mats are spread over several sources. Bags are shown by the game; sources that are off or empty are left out. It is always on; `Config.REAGENT_SOURCES = false` is a developer flag that removes it.
 
 ## Options
 

@@ -171,15 +171,25 @@ local function RecipeReagents(form)
 end
 
 local LINE_HEIGHT = 14
+local SOURCE_WIDTH = 280
+
+local function ItemName(id)
+  local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)
+  if not name and C_Item and C_Item.GetItemInfo then name = C_Item.GetItemInfo(id) end
+  return name or ("item:" .. id)
+end
 
 local function SourceFrame(form)
   local st = St(form)
   if st.frame then return st.frame end
   local frame = CreateFrame("Frame", nil, form)
-  frame:SetSize(250, LINE_HEIGHT)
+  frame:SetSize(SOURCE_WIDTH, LINE_HEIGHT)
   frame.text = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   frame.text:SetPoint("TOPLEFT")
+  frame.text:SetWidth(SOURCE_WIDTH)
   frame.text:SetJustifyH("LEFT")
+  frame.text:SetJustifyV("TOP")
+  frame.text:SetWordWrap(true)
   frame:Hide()
   st.frame = frame
   return frame
@@ -216,9 +226,15 @@ local function UpdateSourceLine(form)
     local reagents = RecipeReagents(form)
     if #reagents > 0 then
       local b = Stock.Breakdown(reagents, WhatCraft.GetDB(), WhatCraft.Context())
-      text = Stock.FormatSources(b, function(key) return WhatCraft:T("SOURCE_" .. key) end, function(key, part)
-        return "|c" .. (Config.SOURCE_COLORS[key] or Config.COLOR) .. part .. "|r"
-      end)
+      local label = function(key) return WhatCraft:T("SOURCE_" .. key) end
+      local paint = function(key, part) return "|c" .. (Config.SOURCE_COLORS[key] or Config.COLOR) .. part .. "|r" end
+      local lines = { Stock.FormatSources(b, label, paint) }
+      -- Where to fetch each reagent the bags do not cover (mats spread over several sources).
+      for _, entry in ipairs(Stock.ReagentSources(reagents, WhatCraft.GetDB(), WhatCraft.Context())) do
+        local line = Stock.FormatReagentSources(entry, ItemName(entry.reagent.ids[1]), label, paint)
+        if line then lines[#lines + 1] = line end
+      end
+      if #lines > 0 then text = table.concat(lines, "\n") end
     end
   end
   if not text then
@@ -232,6 +248,7 @@ local function UpdateSourceLine(form)
   frame:ClearAllPoints()
   frame:SetPoint("TOPLEFT", form.Reagents, "BOTTOMLEFT", 0, -2)
   frame.text:SetText(text)
+  frame:SetHeight(math.max(LINE_HEIGHT, frame.text:GetStringHeight()))
   frame:Show()
   ReflowSiblings(form)
 end

@@ -142,6 +142,53 @@ function S.FormatSources(src, label, paint)
   return table.concat(parts, " | ")
 end
 
+local function ItemCount(stock, reagent)
+  if reagent.ids then
+    local n = 0
+    for _, id in ipairs(reagent.ids) do n = n + (stock[id] or 0) end
+    return n
+  end
+  return stock[reagent.id] or 0
+end
+
+-- Where to fetch each reagent the bags do not cover: one entry per such reagent that an enabled stored
+-- source holds, { reagent, sources = { bank = n, alts = n, gbank = n } (item counts), enabled }.
+function S.ReagentSources(reagents, db, ctx)
+  local stocks, enabled = {}, {}
+  for _, key in ipairs(SOURCES) do
+    enabled[key] = db.settings[key] and true or false
+    stocks[key] = S.ForSource(db, key, ctx)
+  end
+  local bags = S.ForSource(db, "bags", ctx)
+  local out = {}
+  for _, r in ipairs(reagents or {}) do
+    if ItemCount(bags, r) < (r.count or 0) then
+      local entry, any = { reagent = r, sources = {}, enabled = enabled }, false
+      for _, key in ipairs(SOURCES) do
+        local n = enabled[key] and ItemCount(stocks[key], r) or 0
+        entry.sources[key] = n
+        if n > 0 then any = true end
+      end
+      if any then out[#out + 1] = entry end
+    end
+  end
+  return out
+end
+
+-- "Name: Bank 3 | Alts 2" for one ReagentSources entry; nil if no enabled source holds any.
+function S.FormatReagentSources(entry, name, label, paint)
+  local parts = {}
+  for _, key in ipairs(SOURCES) do
+    local n = entry.sources[key] or 0
+    if n > 0 then
+      local part = label(key) .. " " .. n
+      parts[#parts + 1] = paint and paint(key, part) or part
+    end
+  end
+  if #parts == 0 then return nil end
+  return name .. ": " .. table.concat(parts, " | ")
+end
+
 function S.Forget(db, key)
   local had = db.characters[key] ~= nil
   db.characters[key] = nil

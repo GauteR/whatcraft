@@ -148,6 +148,31 @@ assert_eq(#grows, 1, "one stored guild")
 assert_eq(grows[1].kinds, 2, "guild item kinds")
 assert_eq(grows[1].age, "2m", "guild age")
 
+-- ReagentSources: where to fetch each reagent that the bags do not cover
+db = S.EnsureDB({})
+db.characters["Alice-Realm"] = { bags = { [6] = 2 }, bank = { [5] = 3 } }
+db.characters["Bob-Realm"] = { bags = { [7] = 3 }, bank = {} }
+local pack = { { ids = { 5 }, count = 3 }, { ids = { 6 }, count = 2 }, { ids = { 7, 8 }, count = 3 } }
+local rs = S.ReagentSources(pack, db, { char = "Alice-Realm" })
+assert_eq(#rs, 2, "reagent covered by bags is skipped")
+assert_eq(rs[1].reagent, pack[1], "entry keeps its reagent")
+assert_eq(rs[1].sources.bank, 3, "reagent 5 is in the bank")
+assert_eq(rs[1].sources.alts, 0, "reagent 5 not on alts")
+assert_eq(rs[2].sources.alts, 3, "pooled ids count (7 on alts)")
+db.settings.alts = false
+rs = S.ReagentSources(pack, db, { char = "Alice-Realm" })
+assert_eq(#rs, 1, "disabled source is not listed")
+assert_eq(S.ReagentSources(pack, S.EnsureDB({}), { char = "X" })[1], nil, "nothing stored -> no entries")
+
+-- FormatReagentSources: "Name: Bank 3 | Alts 2"
+db.settings.alts = true
+rs = S.ReagentSources(pack, db, { char = "Alice-Realm" })
+assert_eq(S.FormatReagentSources(rs[1], "Thread", label), "Thread: bank 3", "one source")
+local multi = { sources = { bank = 3, alts = 2, gbank = 0 }, enabled = { bank = true, alts = true, gbank = true } }
+assert_eq(S.FormatReagentSources(multi, "Cloth", label), "Cloth: bank 3 | alts 2", "several sources, zero left out")
+assert_eq(S.FormatReagentSources(multi, "Cloth", label, paint), "Cloth: <bank>bank 3</> | <alts>alts 2</>", "paints each source")
+assert_eq(S.FormatReagentSources({ sources = { bank = 0, alts = 0, gbank = 0 }, enabled = {} }, "X", label), nil, "no stock -> nil")
+
 if failures > 0 then
   print(string.format("%d failure(s)", failures))
   os.exit(1)
