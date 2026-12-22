@@ -8,7 +8,7 @@
 
 # WhatCraft
 
-Profession helpers for **World of Warcraft: Forever**: see how many times each recipe can be crafted from the materials you have stored. Supported: **Enchanting**. Each profession can be set to Auto, On or Off in the settings.
+Profession helpers for **World of Warcraft: Forever**: see how many times each recipe can be crafted from the materials you have stored. Supported: **Enchanting**, **Tailoring**. Each profession can be set to Auto, On or Off in the settings.
 
 ## Features
 
