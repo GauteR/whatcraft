@@ -2,7 +2,11 @@ WhatCraft = WhatCraft or {}
 
 WhatCraft.L = {
   PREFIX = "|cffa335eeWhatCraft|r",
-  STATUS_HEADER = "Enchanting - sources:",
+  STATUS_HEADER = "Professions and sources:",
+  STATUS_PROFESSION = "  %s: %s (%s)",
+  MODE_auto = "auto",
+  MODE_on = "on",
+  MODE_off = "off",
   STATUS_SOURCE = "  %s: %s",
   STATUS_CHAR = "  %s (updated %s ago)",
   STATUS_GUILD = "  guild %s (updated %s ago)",
@@ -19,14 +23,17 @@ WhatCraft.L = {
   FORGOT = "Removed %s.",
   FORGOT_MISSING = "No stored character named %s.",
   SCANNED = "Bags scanned.",
-  HELP = "Usage: /whatcraft enchanting [bank|alts|gbank [on|off|toggle]] | forget <name> | scan | options",
+  HELP = "Usage: /whatcraft <profession> [bank|alts|gbank [on|off|toggle]] | forget <name> | scan | options",
   MODULES = "Loaded modules: %s",
   NO_SV = "SavedVariables not loaded; using session-only data.",
   OPTIONS_OPEN_FAILED = "Could not open the settings page; use Esc > Options > AddOns.",
 
   -- Options page
   OPTIONS_VERSION_FMT = "Version %s",
-  OPTIONS_HELP = "Shows how many Enchanting recipes you can craft from mats stored in your bank, on alts and in the guild bank.",
+  OPTIONS_HELP = "Shows how many recipes you can craft from mats stored in your bank, on alts and in the guild bank.",
+  OPTIONS_SECTION_PROFESSIONS = "Professions",
+  OPTIONS_TIP_PROFESSION_TITLE = "Profession",
+  OPTIONS_TIP_PROFESSION_BODY = "Auto follows the addon default for this profession. On always shows the counts; Off hides them. Click to change.",
   OPTIONS_SECTION_SOURCES = "Sources",
   OPTIONS_SECTION_DATA = "Stored data",
   OPTIONS_LABEL_bank = "Bank",

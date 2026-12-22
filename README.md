@@ -1,6 +1,6 @@
 # WhatCraft
 
-World of Warcraft: **Forever** addon (`Interface: 16001`) with one module per profession; more professions will follow. Current module: **Enchanting**. In the Enchanting window it shows how many times each recipe can be crafted from the materials you have stored, and from which source they come.
+World of Warcraft: **Forever** addon (`Interface: 16001`) that shows, in the Professions window, how many times each recipe can be crafted from the materials you have stored, and from which source they come. Supported professions: **Enchanting**; more will follow. Each profession can be set to Auto, On or Off in Options.
 
 ## Sources
 
@@ -18,8 +18,9 @@ In the recipe pane, one line under the reagents lists the crafts each stored sou
 
 ## Options
 
-Esc > Options > AddOns > WhatCraft, or `/whatcraft enchanting options`. Settings are saved at once for the whole account:
+Esc > Options > AddOns > WhatCraft, or `/whatcraft <profession> options`. Settings are saved at once for the whole account:
 
+- **Professions:** Auto (follows the addon default), On or Off per profession.
 - **Sources:** Bank, Alts, Guild bank (off by default).
 - **Stored data:** every recorded character and guild with its age, a Forget button per character, and Rescan bags.
 
@@ -34,11 +35,11 @@ The `/whatcraft` root is shared by all WhatCraft modules; the first word selects
 | Command | Effect |
 | --- | --- |
 | `/whatcraft` | List loaded modules |
-| `/whatcraft enchanting` | Status: source toggles, stored characters and snapshot ages |
-| `/whatcraft enchanting bank\|alts\|gbank [on\|off\|toggle]` | Enable or disable a source (toggle if no value) |
-| `/whatcraft enchanting forget <Name-Realm>` | Remove a stored character |
-| `/whatcraft enchanting scan` | Rescan bags now |
-| `/whatcraft enchanting options` | Open the settings page |
+| `/whatcraft <profession>` | Status: source toggles, stored characters and snapshot ages |
+| `/whatcraft <profession> bank\|alts\|gbank [on\|off\|toggle]` | Enable or disable a source (toggle if no value) |
+| `/whatcraft <profession> forget <Name-Realm>` | Remove a stored character |
+| `/whatcraft <profession> scan` | Rescan bags now |
+| `/whatcraft <profession> options` | Open the settings page |
 
 `Config.ENABLED = false` removes the slash module, scanning and UI.
 

@@ -76,6 +76,26 @@ local function AddCheckRow(panel, parent, labelText, tipTitle, tipBody, settingK
   return y - (ROW_HEIGHT + 2)
 end
 
+-- Row with a button that cycles Auto -> On -> Off for one profession (WhatCraftDB.settings.professions).
+local function AddProfessionRow(panel, parent, name, y)
+  local row = NewRow(parent, name, y)
+  AttachTooltip(row, "OPTIONS_TIP_PROFESSION_TITLE", "OPTIONS_TIP_PROFESSION_BODY")
+  local button = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
+  button:SetSize(90, 20)
+  button:SetPoint("LEFT", CONTROL_X - 16, 0)
+  button:SetScript("OnClick", function()
+    local P = WhatCraft.Professions
+    local settings = WhatCraft.GetDB().settings
+    settings.professions = settings.professions or {}
+    settings.professions[name] = P.NextMode(P.Mode(WhatCraft.GetDB(), name))
+    if WhatCraft.RefreshRecipes then WhatCraft.RefreshRecipes() end
+    Options:Refresh()
+  end)
+  AttachTooltip(button, "OPTIONS_TIP_PROFESSION_TITLE", "OPTIONS_TIP_PROFESSION_BODY")
+  panel.professionButtons[name] = button
+  return y - (ROW_HEIGHT + 2)
+end
+
 -- Stored-data rows are created on demand and reused.
 local function DataRow(panel, index)
   panel.dataRows = panel.dataRows or {}
@@ -108,6 +128,9 @@ function Options:Refresh()
   if not panel or not panel.content then return end
   local db = WhatCraft.GetDB()
   for key, check in pairs(panel.checks) do check:SetChecked(db.settings[key] and true or false) end
+  for name, button in pairs(panel.professionButtons) do
+    button:SetText(T("MODE_" .. WhatCraft.Professions.Mode(db, name)))
+  end
 
   local Stock = WhatCraft.Stock
   local now = time()
@@ -154,6 +177,7 @@ function Options:Initialize()
   local panel = CreateFrame("Frame", "WhatCraftOptionsPanel")
   panel.name = Config.ADDON_NAME
   panel.checks = {}
+  panel.professionButtons = {}
   panel:Hide()
   function panel:OnCommit() end
   function panel:OnDefault() end
@@ -184,6 +208,12 @@ function Options:Initialize()
   help:SetWordWrap(true)
   help:SetText(T("OPTIONS_HELP"))
   y = y - 44
+
+  y = AddSectionHeader(content, T("OPTIONS_SECTION_PROFESSIONS"), y)
+  for _, name in ipairs(WhatCraft.Professions.Names(Config)) do
+    y = AddProfessionRow(panel, content, name, y)
+  end
+  y = y - 8
 
   y = AddSectionHeader(content, T("OPTIONS_SECTION_SOURCES"), y)
   for _, key in ipairs(WhatCraft.Stock.SOURCES) do

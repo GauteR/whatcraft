@@ -38,6 +38,8 @@ assert_eq(db.settings.alts, true, "alts default on")
 local db2 = S.EnsureDB({ settings = { gbank = true } })
 assert_eq(db2.settings.gbank, true, "EnsureDB keeps set value")
 assert_eq(db2.settings.bank, true, "EnsureDB fills missing")
+assert_eq(type(db.settings.professions), "table", "EnsureDB professions table")
+assert_eq(S.EnsureDB({ settings = { professions = { Enchanting = "off" } } }).settings.professions.Enchanting, "off", "EnsureDB keeps profession mode")
 
 -- Sources
 db = S.EnsureDB({})

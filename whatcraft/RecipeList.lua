@@ -1,4 +1,4 @@
--- Shows the craftable count on Enchanting rows in the Professions window and to the row tooltip.
+-- Shows the craftable count on recipe rows of the enabled professions in the Professions window and to the row tooltip.
 -- Forever uses the modern ProfessionsFrame (C_TradeSkillUI recipe schematics), not the classic TradeSkill API.
 WhatCraft = WhatCraft or {}
 local Config = WhatCraft.Config
@@ -15,9 +15,9 @@ local function St(obj)
   return s
 end
 
-local function IsEnchanting()
+local function IsSupportedProfession()
   local info = C_TradeSkillUI and C_TradeSkillUI.GetBaseProfessionInfo and C_TradeSkillUI.GetBaseProfessionInfo()
-  return info ~= nil and info.professionName == Config.PROFESSION
+  return info ~= nil and WhatCraft.Professions.IsEnabled(info.professionName, Config, WhatCraft.GetDB())
 end
 
 -- Required (basic) reagents of a recipe; quality variants become one entry with `ids`.
@@ -75,7 +75,7 @@ end
 
 local function UpdateRow(row)
   local fs = CountText(row)
-  local recipeID = IsEnchanting() and LabelOf(row) and RecipeIdOf(row)
+  local recipeID = IsSupportedProfession() and LabelOf(row) and RecipeIdOf(row)
   -- Extra crafts from stored mats beyond bags; Forever shows the bag count itself.
   local n = recipeID and Breakdown(recipeID).extra or 0
   if n > 0 then
@@ -88,7 +88,7 @@ local function UpdateRow(row)
 end
 
 local function AddTooltip(row)
-  local recipeID = IsEnchanting() and RecipeIdOf(row)
+  local recipeID = IsSupportedProfession() and RecipeIdOf(row)
   if not recipeID or not GameTooltip:IsShown() then return end
   local b = Breakdown(recipeID)
   GameTooltip:AddLine(" ")
@@ -212,7 +212,7 @@ end
 local function UpdateSourceLine(form)
   local frame = St(form).frame
   local text
-  if Config.REAGENT_SOURCES and IsEnchanting() and form.Reagents then
+  if Config.REAGENT_SOURCES and IsSupportedProfession() and form.Reagents then
     local reagents = RecipeReagents(form)
     if #reagents > 0 then
       local b = Stock.Breakdown(reagents, WhatCraft.GetDB(), WhatCraft.Context())

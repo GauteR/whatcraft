@@ -52,6 +52,7 @@ function S.EnsureDB(db)
   db.characters = db.characters or {}
   db.guilds = db.guilds or {}
   db.settings = db.settings or {}
+  db.settings.professions = db.settings.professions or {}
   local defaults = (WhatCraft.Config and WhatCraft.Config.SOURCES) or { bank = true, alts = true, gbank = false }
   for _, key in ipairs(SOURCES) do
     if db.settings[key] == nil then db.settings[key] = defaults[key] and true or false end

@@ -10,7 +10,8 @@ Scope: **World of Warcraft: Forever** (`Interface: 16001`). Generic terms are in
 | **Pool** | Merged stock of own bags plus all enabled sources. The row total is the craftable count on the pool, not the sum of per-source counts. |
 | **Extra** | Pool craftable count minus the bags-only count: what stored sources add. This is the purple row number. |
 | **Breakdown** | Per-source counts plus the pooled total for one recipe (`Stock.Breakdown`). |
-| **Module** | A WhatCraft module selected by the first word after `/whatcraft` (this one: `enchanting`). |
+| **Module** | A WhatCraft module selected by the first word after `/whatcraft` (a profession name in lowercase, for example `enchanting`; all share one handler). |
 | **Character key** | `Name-Realm` (spaces removed); key of `WhatCraftDB.characters`. |
 | **Options page** | Settings canvas page (Esc > Options > AddOns). Writes `WhatCraftDB.settings` at once: `bank`, `alts`, `gbank`. |
 | **Frozen bank** | The bank cannot be read when closed, so the last snapshot from the open bank is kept. |
+| **Profession mode** | `auto` (follow `Config.PROFESSIONS`), `on` or `off`, per profession, in `WhatCraftDB.settings.professions`. |

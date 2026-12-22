@@ -8,7 +8,7 @@
 
 # WhatCraft
 
-Profession helpers, one module per profession. **Enchanting** module: see how many times each recipe can be crafted from the materials you have stored, for **World of Warcraft: Forever**.
+Profession helpers for **World of Warcraft: Forever**: see how many times each recipe can be crafted from the materials you have stored. Supported: **Enchanting**. Each profession can be set to Auto, On or Off in the settings.
 
 ## Features
 
@@ -24,10 +24,10 @@ Esc > Options > AddOns > WhatCraft: choose which sources are counted and manage 
 
 ## Commands
 
-- `/whatcraft enchanting` - status
-- `/whatcraft enchanting bank|alts|gbank [on|off|toggle]` - choose sources
-- `/whatcraft enchanting forget <Name-Realm>` - remove a stored character
-- `/whatcraft enchanting scan` - rescan bags
-- `/whatcraft enchanting options` - open the settings page
+- `/whatcraft <profession>` - status
+- `/whatcraft <profession> bank|alts|gbank [on|off|toggle]` - choose sources
+- `/whatcraft <profession> forget <Name-Realm>` - remove a stored character
+- `/whatcraft <profession> scan` - rescan bags
+- `/whatcraft <profession> options` - open the settings page
 
 Alt data is as fresh as that alt's last session.
