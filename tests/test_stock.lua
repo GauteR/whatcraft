@@ -148,7 +148,7 @@ assert_eq(#grows, 1, "one stored guild")
 assert_eq(grows[1].kinds, 2, "guild item kinds")
 assert_eq(grows[1].age, "2m", "guild age")
 
--- ReagentSources: where to fetch each reagent that the bags do not cover
+-- ReagentSources: crafts per source for each reagent that the bags do not cover
 db = S.EnsureDB({})
 db.characters["Alice-Realm"] = { bags = { [6] = 2 }, bank = { [5] = 3 } }
 db.characters["Bob-Realm"] = { bags = { [7] = 3 }, bank = {} }
@@ -156,9 +156,13 @@ local pack = { { ids = { 5 }, count = 3 }, { ids = { 6 }, count = 2 }, { ids = {
 local rs = S.ReagentSources(pack, db, { char = "Alice-Realm" })
 assert_eq(#rs, 2, "reagent covered by bags is skipped")
 assert_eq(rs[1].reagent, pack[1], "entry keeps its reagent")
-assert_eq(rs[1].sources.bank, 3, "reagent 5 is in the bank")
+assert_eq(rs[1].sources.bank, 1, "3 of 3 needed in the bank = 1 craft")
 assert_eq(rs[1].sources.alts, 0, "reagent 5 not on alts")
-assert_eq(rs[2].sources.alts, 3, "pooled ids count (7 on alts)")
+assert_eq(rs[2].sources.alts, 1, "pooled ids count (3 of 3 on alts = 1 craft)")
+db.characters["Bob-Realm"].bags[8] = 3
+rs = S.ReagentSources(pack, db, { char = "Alice-Realm" })
+assert_eq(rs[2].sources.alts, 2, "6 of 3 needed on alts = 2 crafts (ids pooled)")
+assert_eq(S.ReagentSources({ { id = 9, count = 3 } }, { settings = { bank = true }, characters = { A = { bags = {}, bank = { [9] = 2 } } } }, { char = "A" })[1], nil, "fewer mats than one craft needs -> no entry")
 db.settings.alts = false
 rs = S.ReagentSources(pack, db, { char = "Alice-Realm" })
 assert_eq(#rs, 1, "disabled source is not listed")

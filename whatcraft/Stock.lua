@@ -152,7 +152,8 @@ local function ItemCount(stock, reagent)
 end
 
 -- Where to fetch each reagent the bags do not cover: one entry per such reagent that an enabled stored
--- source holds, { reagent, sources = { bank = n, alts = n, gbank = n } (item counts), enabled }.
+-- source holds enough of for a craft: { reagent, sources = { bank = n, alts = n, gbank = n }, enabled },
+-- n = crafts that source's stock of this reagent allows (floor(items / needed)).
 function S.ReagentSources(reagents, db, ctx)
   local stocks, enabled = {}, {}
   for _, key in ipairs(SOURCES) do
@@ -165,7 +166,7 @@ function S.ReagentSources(reagents, db, ctx)
     if ItemCount(bags, r) < (r.count or 0) then
       local entry, any = { reagent = r, sources = {}, enabled = enabled }, false
       for _, key in ipairs(SOURCES) do
-        local n = enabled[key] and ItemCount(stocks[key], r) or 0
+        local n = enabled[key] and math.floor(ItemCount(stocks[key], r) / r.count) or 0
         entry.sources[key] = n
         if n > 0 then any = true end
       end
