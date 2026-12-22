@@ -77,7 +77,7 @@ local function UpdateRow(row)
   local fs = CountText(row)
   local recipeID = IsSupportedProfession() and LabelOf(row) and RecipeIdOf(row)
   -- Extra crafts from stored mats beyond bags; Forever shows the bag count itself.
-  local n = recipeID and Breakdown(recipeID).extra or 0
+  local n = recipeID and Breakdown(recipeID).total or 0
   if n > 0 then
     fs:SetText("|c" .. Config.COLOR .. "[" .. n .. "]|r")
     fs:Show()

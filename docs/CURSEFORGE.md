@@ -12,7 +12,7 @@ Profession helpers for **World of Warcraft: Forever**: see how many times each r
 
 ## Features
 
-- A purple `[N]` on each recipe row: the extra crafts your stored mats add beyond your bags
+- A purple `[N]` on each recipe row: the crafts from your bags plus all enabled stored mats pooled
 - A tooltip breakdown per source: **Bank**, **Alts**, **Guild bank**
 - A line under the reagents showing how many crafts each stored source gives for the whole recipe
 - Scans your bank when you open it and remembers every character in an account-wide database
