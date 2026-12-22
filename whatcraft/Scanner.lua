@@ -46,17 +46,27 @@ function Scanner.ReadContainers(bagIds)
   return WhatCraft.Stock.Snapshot(slots), total
 end
 
-local function BagIds()
+-- Container ids. Forever has a reagent bag as the player's bag 5 (NUM_TOTAL_EQUIPPED_BAG_SLOTS = 5 while
+-- NUM_BAG_SLOTS = 4), so the bank bags start after it. Reading bag 5 as bank counted reagent-bag stock
+-- as "bank" and left it frozen while the bank was closed. NUM_BANKBAGSLOTS is nil on Forever.
+function Scanner.BagIds(numBagSlots, numTotalEquipped)
+  local last = numTotalEquipped or numBagSlots or 4
   local ids = {}
-  for b = 0, NUM_BAG_SLOTS or 4 do ids[#ids + 1] = b end
+  for b = 0, last do ids[#ids + 1] = b end
   return ids
 end
 
-local function BankIds()
-  local ids = { BANK_CONTAINER or -1 }
-  local first = (NUM_BAG_SLOTS or 4) + 1
-  for b = first, first + (NUM_BANKBAGSLOTS or 7) - 1 do ids[#ids + 1] = b end
+function Scanner.BankIds(numBagSlots, numTotalEquipped, numBankBagSlots, bankContainer)
+  local ids = { bankContainer or -1 }
+  local first = (numTotalEquipped or numBagSlots or 4) + 1
+  for b = first, first + (numBankBagSlots or 7) - 1 do ids[#ids + 1] = b end
   return ids
+end
+
+local function BagIds() return Scanner.BagIds(NUM_BAG_SLOTS, NUM_TOTAL_EQUIPPED_BAG_SLOTS) end
+
+local function BankIds()
+  return Scanner.BankIds(NUM_BAG_SLOTS, NUM_TOTAL_EQUIPPED_BAG_SLOTS, NUM_BANKBAGSLOTS, BANK_CONTAINER)
 end
 
 local function CharRecord()
