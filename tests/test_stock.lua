@@ -108,10 +108,18 @@ assert_eq(bd.bank, 0, "10 of one reagent alone craft nothing")
 assert_eq(S.FormatSources(bd, label), "alts 2", "line shows only sources covering the whole recipe")
 db.settings.gbank = true
 bd = S.Breakdown(recipe, db, ctx2)
-assert_eq(S.FormatSources(bd, label), "alts 2 | gbank 30", "format includes enabled gbank")
+assert_eq(S.FormatSources(bd, label), "alts 2 | gbank 30 | total 32", "format includes enabled gbank and the pooled total")
 local paint = function(key, text) return "<" .. key .. ">" .. text .. "</>" end
-assert_eq(S.FormatSources(bd, label, paint), "<alts>alts 2</> | <gbank>gbank 30</>", "format paints each source")
+assert_eq(S.FormatSources(bd, label, paint), "<alts>alts 2</> | <gbank>gbank 30</> | <total>total 32</>", "format paints each part")
 assert_eq(S.FormatSources(S.Breakdown(recipe, S.EnsureDB({}), { char = "X" }), label), nil, "nothing stored -> nil")
+
+-- Mats spread over sources: no single source covers the recipe, but the pool does -> only the total
+db = S.EnsureDB({})
+db.characters["Alice-Realm"] = { bags = { [7] = 3 }, bank = { [5] = 3 } }
+db.characters["Bob-Realm"] = { bags = { [6] = 3 }, bank = {} }
+local split = S.Breakdown(recipe, db, { char = "Alice-Realm" })
+assert_eq(split.total, 3, "pool crafts across sources")
+assert_eq(S.FormatSources(split, label), "total 3", "no single source covers it: line shows the pooled total")
 
 -- KeepOnEmpty: a read with no slots (bags not loaded, e.g. at logout) must not replace a good snapshot
 local old = { [1] = 5 }

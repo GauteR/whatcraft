@@ -131,12 +131,20 @@ end
 -- "Bank 3 | Alts 2": enabled stored sources whose stock covers the whole recipe (Breakdown counts); nil if none.
 -- `paint(key, text)` optionally wraps each part (used for per-source colors).
 function S.FormatSources(src, label, paint)
-  local parts = {}
+  local parts, lastCount = {}, nil
   for _, key in ipairs(SOURCES) do
     if src.enabled[key] and (src[key] or 0) > 0 then
       local part = label(key) .. " " .. src[key]
       parts[#parts + 1] = paint and paint(key, part) or part
+      lastCount = src[key]
     end
+  end
+  -- The pooled total (bags + enabled sources) explains the row's [N] when the mats are spread over
+  -- several sources; it is left out when it only repeats the single part already shown.
+  local total = src.total or 0
+  if (src.extra or 0) > 0 and not (#parts == 1 and lastCount == total) then
+    local part = label("total") .. " " .. total
+    parts[#parts + 1] = paint and paint("total", part) or part
   end
   if #parts == 0 then return nil end
   return table.concat(parts, " | ")

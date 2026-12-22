@@ -17,6 +17,7 @@ WhatCraft.L = {
   SOURCE_bank = "Bank",
   SOURCE_alts = "Alts",
   SOURCE_gbank = "Guild bank",
+  SOURCE_total = "Total",
   TOTAL = "Total (all)",
   TOOLTIP_TITLE = "Craftable from stored mats",
   SET = "%s is now %s.",
