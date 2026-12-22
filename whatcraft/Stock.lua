@@ -149,15 +149,15 @@ function S.Contributions(reagents, db, ctx)
   return { total = previous, parts = parts }
 end
 
--- "Total crafts: 5 (Bags 2 | Bank 1 | Alts 2)". `paint(key, text)` optionally wraps each part.
+-- "Crafts: Bags: 2 Bank: 1 Alts: 2" (what each source adds). `paint(key, text)` optionally wraps each part.
 function S.FormatContributions(c, title, label, paint)
   if not c then return nil end
   local parts = {}
   for _, p in ipairs(c.parts) do
-    local text = label(p.key) .. " " .. p.count
+    local text = label(p.key) .. ": " .. p.count
     parts[#parts + 1] = paint and paint(p.key, text) or text
   end
-  return title .. ": " .. c.total .. " (" .. table.concat(parts, " | ") .. ")"
+  return title .. ": " .. table.concat(parts, " ")
 end
 
 function S.Forget(db, key)

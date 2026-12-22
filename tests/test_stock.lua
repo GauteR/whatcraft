@@ -158,13 +158,13 @@ c = S.Contributions(silk, db, me)
 assert_eq(c.total .. ":" .. show(c.parts), "1:alts1", "bottleneck thread gives 1 craft, all from alts")
 assert_eq(S.Contributions(silk, S.EnsureDB({}), { char = "X" }), nil, "nothing craftable -> nil")
 
--- FormatContributions: "Total crafts: 5 (Bags 2 | Bank 1 | Alts 2)"
+-- FormatContributions: "Crafts: bags: 2 bank: 1 alts: 2"
 local function lbl(k) return k end
-assert_eq(S.FormatContributions(allSources, "Total crafts", lbl),
-  "Total crafts: 5 (bags 2 | bank 1 | alts 2)", "format")
+assert_eq(S.FormatContributions(allSources, "Crafts", lbl),
+  "Crafts: bags: 2 bank: 1 alts: 2", "format")
 local paint2 = function(key, text) return "<" .. key .. ">" .. text .. "</>" end
 assert_eq(S.FormatContributions({ total = 2, parts = { { key = "bank", count = 2 } } }, "T", lbl, paint2),
-  "T: 2 (<bank>bank 2</>)", "paints each source")
+  "T: <bank>bank: 2</>", "paints each source")
 
 if failures > 0 then
   print(string.format("%d failure(s)", failures))

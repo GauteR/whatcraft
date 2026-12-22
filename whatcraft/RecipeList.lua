@@ -222,7 +222,7 @@ local function UpdateSourceLine(form)
     if #reagents > 0 then
       -- Crafts from the pooled mats and what each source adds to them.
       local c = Stock.Contributions(reagents, WhatCraft.GetDB(), WhatCraft.Context())
-      text = Stock.FormatContributions(c, WhatCraft:T("TOTAL_CRAFTS"), function(key) return WhatCraft:T("SOURCE_" .. key) end,
+      text = Stock.FormatContributions(c, WhatCraft:T("CRAFTS"), function(key) return WhatCraft:T("SOURCE_" .. key) end,
         function(key, part) return "|c" .. (Config.SOURCE_COLORS[key] or Config.COLOR) .. part .. "|r" end)
     end
   end
