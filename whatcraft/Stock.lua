@@ -153,7 +153,7 @@ end
 
 -- Where to fetch each reagent the bags do not cover: one entry per such reagent that an enabled stored
 -- source holds enough of for a craft: { reagent, sources = { bank = n, alts = n, gbank = n }, enabled },
--- n = crafts that source's stock of this reagent allows (floor(items / needed)).
+-- n = crafts that source's stock of this reagent allows (floor(items / needed)), at most the pool's crafts.
 function S.ReagentSources(reagents, db, ctx)
   local stocks, enabled = {}, {}
   for _, key in ipairs(SOURCES) do
@@ -161,12 +161,16 @@ function S.ReagentSources(reagents, db, ctx)
     stocks[key] = S.ForSource(db, key, ctx)
   end
   local bags = S.ForSource(db, "bags", ctx)
+  -- No number may exceed the crafts the whole pool can make (the row's [N]); a pool that cannot
+  -- craft at all lists nothing.
+  local cap = WhatCraft.Craftable.Count(reagents, S.Pool(db, ctx))
   local out = {}
+  if cap <= 0 then return out end
   for _, r in ipairs(reagents or {}) do
     if ItemCount(bags, r) < (r.count or 0) then
       local entry, any = { reagent = r, sources = {}, enabled = enabled }, false
       for _, key in ipairs(SOURCES) do
-        local n = enabled[key] and math.floor(ItemCount(stocks[key], r) / r.count) or 0
+        local n = enabled[key] and math.min(cap, math.floor(ItemCount(stocks[key], r) / r.count)) or 0
         entry.sources[key] = n
         if n > 0 then any = true end
       end
