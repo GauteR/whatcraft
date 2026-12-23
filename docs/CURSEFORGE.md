@@ -16,6 +16,7 @@ Profession helpers for **World of Warcraft: Forever**: see how many times each r
 - A tooltip breakdown per source: **Bank**, **Alts**, **Guild bank**
 - A line under the reagents showing how many crafts each stored source gives for the whole recipe
 - Craftable reagents (such as bolts of cloth) count too: loose materials for a recipe you know are included
+- Lesser and greater essences count as each other (3 lesser = 1 greater)
 - Scans your bank when you open it and remembers every character in an account-wide database
 - Guild bank scanning is optional and off by default
 

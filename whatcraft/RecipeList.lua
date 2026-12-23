@@ -46,20 +46,26 @@ end
 -- reagents that are themselves craftable. Built lazily, dropped when the recipe list changes.
 local intermediates
 local function Intermediates()
-  if not Config.EXPAND_INTERMEDIATES then return nil end
+  if not (Config.EXPAND_INTERMEDIATES or Config.ESSENCE_CONVERSION) then return nil end
   if intermediates then return intermediates end
   local recipes = {}
-  local ok = pcall(function()
-    for _, id in ipairs(C_TradeSkillUI.GetAllRecipeIDs()) do
-      local info = C_TradeSkillUI.GetRecipeInfo(id)
-      local schematic = info and info.learned and C_TradeSkillUI.GetRecipeSchematic(id, false)
-      if schematic and schematic.outputItemID then
-        recipes[#recipes + 1] = { outputItemID = schematic.outputItemID, yield = schematic.quantityMin,
-          reagents = BasicReagents(schematic.reagentSlotSchematics) }
+  if Config.EXPAND_INTERMEDIATES then
+    pcall(function() -- API not as expected: fewer intermediates, plain counts
+      for _, id in ipairs(C_TradeSkillUI.GetAllRecipeIDs()) do
+        local info = C_TradeSkillUI.GetRecipeInfo(id)
+        local schematic = info and info.learned and C_TradeSkillUI.GetRecipeSchematic(id, false)
+        if schematic and schematic.outputItemID then
+          recipes[#recipes + 1] = { outputItemID = schematic.outputItemID, yield = schematic.quantityMin,
+            reagents = BasicReagents(schematic.reagentSlotSchematics) }
+        end
       end
+    end)
+  end
+  if Config.ESSENCE_CONVERSION then -- after the real recipes: the first recipe per item wins
+    for _, r in ipairs(WhatCraft.Craftable.EssenceRecipes(WhatCraft.Craftable.ESSENCE_PAIRS)) do
+      recipes[#recipes + 1] = r
     end
-  end)
-  if not ok then return nil end -- API not as expected: plain counts
+  end
   intermediates = WhatCraft.Craftable.BuildIntermediates(recipes)
   return intermediates
 end
