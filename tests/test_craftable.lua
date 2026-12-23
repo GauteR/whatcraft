@@ -93,10 +93,9 @@ assert_eq(C.Count({ { id = 11174, count = 2 }, { id = 11175, count = 1 } }, { [1
   "recipe needing both: held greater is not also spent on conversions")
 assert_eq(next(C.EssenceRecipes(nil)), nil, "no pairs -> no recipes")
 -- an existing real recipe for the same item wins over the conversion
-local merged = C.BuildIntermediates({
-  { outputItemID = 11175, yield = 1, reagents = { { id = 99, count = 1 } } },
-  table.unpack(C.EssenceRecipes({ { lesser = 11174, greater = 11175 } })),
-})
+local mixed = C.EssenceRecipes({ { lesser = 11174, greater = 11175 } })
+table.insert(mixed, 1, { outputItemID = 11175, yield = 1, reagents = { { id = 99, count = 1 } } })
+local merged = C.BuildIntermediates(mixed)
 assert_eq(merged[11175].reagents[1].id, 99, "real recipe wins")
 
 if failures > 0 then
