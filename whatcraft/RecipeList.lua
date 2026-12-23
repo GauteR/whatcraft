@@ -20,13 +20,12 @@ local function IsSupportedProfession()
   return info ~= nil and WhatCraft.Professions.IsEnabled(info.professionName, Config, WhatCraft.GetDB())
 end
 
--- Required (basic) reagents of a recipe; quality variants become one entry with `ids`.
-local function Reagents(recipeID)
+-- Required (basic) reagents from a list of reagent slot schematics; quality variants become one
+-- entry with `ids`.
+local function BasicReagents(slots)
   local out = {}
-  local schematic = C_TradeSkillUI.GetRecipeSchematic(recipeID, false)
-  if not schematic then return out end
   local basic = (Enum and Enum.CraftingReagentType and Enum.CraftingReagentType.Basic) or 1
-  for _, slot in ipairs(schematic.reagentSlotSchematics or {}) do
+  for _, slot in ipairs(slots or {}) do
     if slot.reagentType == basic and (slot.quantityRequired or 0) > 0 then
       local ids = {}
       for _, reagent in ipairs(slot.reagents or {}) do
@@ -38,8 +37,35 @@ local function Reagents(recipeID)
   return out
 end
 
+local function Reagents(recipeID)
+  local schematic = C_TradeSkillUI.GetRecipeSchematic(recipeID, false)
+  return schematic and BasicReagents(schematic.reagentSlotSchematics) or {}
+end
+
+-- Known recipes of the open profession that make an item (bolts, bars): the one-level expansion of
+-- reagents that are themselves craftable. Built lazily, dropped when the recipe list changes.
+local intermediates
+local function Intermediates()
+  if not Config.EXPAND_INTERMEDIATES then return nil end
+  if intermediates then return intermediates end
+  local recipes = {}
+  local ok = pcall(function()
+    for _, id in ipairs(C_TradeSkillUI.GetAllRecipeIDs()) do
+      local info = C_TradeSkillUI.GetRecipeInfo(id)
+      local schematic = info and info.learned and C_TradeSkillUI.GetRecipeSchematic(id, false)
+      if schematic and schematic.outputItemID then
+        recipes[#recipes + 1] = { outputItemID = schematic.outputItemID, yield = schematic.quantityMin,
+          reagents = BasicReagents(schematic.reagentSlotSchematics) }
+      end
+    end
+  end)
+  if not ok then return nil end -- API not as expected: plain counts
+  intermediates = WhatCraft.Craftable.BuildIntermediates(recipes)
+  return intermediates
+end
+
 local function Breakdown(recipeID)
-  return Stock.Breakdown(Reagents(recipeID), WhatCraft.GetDB(), WhatCraft.Context())
+  return Stock.Breakdown(Reagents(recipeID), WhatCraft.GetDB(), WhatCraft.Context(), Intermediates())
 end
 
 local function DataOf(row)
@@ -155,19 +181,9 @@ end
 -- covers every reagent (a lone reagent never counts as a craft). It sits directly below the reagents
 -- in its own frame; layouts anchored below the reagents are moved below it (see Reanchor).
 local function RecipeReagents(form)
-  local out = {}
-  local basic = (Enum and Enum.CraftingReagentType and Enum.CraftingReagentType.Basic) or 1
-  EachSlot(form, function(slot)
-    local schematic = slot.reagentSlotSchematic
-    if schematic.reagentType == basic and (schematic.quantityRequired or 0) > 0 then
-      local ids = {}
-      for _, r in ipairs(schematic.reagents or {}) do
-        if r.itemID then ids[#ids + 1] = r.itemID end
-      end
-      if #ids > 0 then out[#out + 1] = { ids = ids, count = schematic.quantityRequired } end
-    end
-  end)
-  return out
+  local slots = {}
+  EachSlot(form, function(slot) slots[#slots + 1] = slot.reagentSlotSchematic end)
+  return BasicReagents(slots)
 end
 
 local LINE_HEIGHT = 14
@@ -221,7 +237,7 @@ local function UpdateSourceLine(form)
     local reagents = RecipeReagents(form)
     if #reagents > 0 then
       -- Crafts from the pooled mats and what each source adds to them.
-      local c = Stock.Contributions(reagents, WhatCraft.GetDB(), WhatCraft.Context())
+      local c = Stock.Contributions(reagents, WhatCraft.GetDB(), WhatCraft.Context(), Intermediates())
       text = Stock.FormatContributions(c, WhatCraft:T("CRAFTS"), function(key) return WhatCraft:T("SOURCE_" .. key) end,
         function(key, part) return "|c" .. (Config.SOURCE_COLORS[key] or Config.COLOR) .. part .. "|r" end)
     end
@@ -272,6 +288,7 @@ pcall(f.RegisterEvent, f, "ADDON_LOADED")
 pcall(f.RegisterEvent, f, "TRADE_SKILL_SHOW")
 pcall(f.RegisterEvent, f, "TRADE_SKILL_LIST_UPDATE")
 f:SetScript("OnEvent", function(_, event)
+  if event == "TRADE_SKILL_LIST_UPDATE" or event == "TRADE_SKILL_SHOW" then intermediates = nil end
   TryHook()
   if hooked and event ~= "ADDON_LOADED" then RefreshRows() end
 end)

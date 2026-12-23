@@ -98,3 +98,16 @@ function C.CountExpanded(reagents, stock, intermediates)
   end
   return lo
 end
+
+-- recipes: { { outputItemID = n, yield = n, reagents = { ... } }, ... } -> intermediates map for Count.
+-- Recipes without an output item (enchants) or without reagents are skipped; the first recipe per item wins.
+function C.BuildIntermediates(recipes)
+  local out = {}
+  for _, r in ipairs(recipes or {}) do
+    local id = r.outputItemID
+    if id and out[id] == nil and type(r.reagents) == "table" and #r.reagents > 0 then
+      out[id] = { reagents = r.reagents, yield = math.max(1, r.yield or 1) }
+    end
+  end
+  return out
+end
