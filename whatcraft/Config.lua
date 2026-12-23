@@ -10,8 +10,9 @@ WhatCraft.Config = {
   COLOR = "ffc29bff", -- light purple: the row count and tooltip headings
   SOURCE_COLORS = { bank = "ffc29bff", alts = "ff69ccf0", gbank = "ff8ce08c" }, -- reagent lines only
   EXPAND_INTERMEDIATES = true, -- feature flag: count reagents that can be crafted (bolts of cloth) from raw mats
+  ESSENCE_CONVERSION = true, -- feature flag: count lesser/greater essence right-click conversions (3 lesser = 1 greater)
   REAGENT_SOURCES = true, -- feature flag: source line under the reagents
   -- Defaults only; the user value lives in WhatCraftDB.settings.
   SOURCES = { bank = true, alts = true, gbank = false },
-  VERSION = "1.2.2",
+  VERSION = "1.3.0",
 }

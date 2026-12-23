@@ -9,6 +9,7 @@ Shows, in the Professions window of **World of Warcraft: Forever**, how many tim
 - **Tooltip breakdown**: hover a recipe to see the count per source (bags, bank, alts, guild bank) and the total. The total comes from all mats combined, so it can be higher than the per-source numbers added together.
 - **"Crafts:" line**: under the reagents of the selected recipe, a line such as `Crafts: Bags: 2 Bank: 1 Alts: 2` shows what each source adds. Bags count first, then bank, alts and guild bank, so the numbers add up to the count on the row. Sources that add nothing are left out.
 - **Craftable reagents count**: if a recipe needs something you can craft yourself (for example a bolt of cloth), loose materials for it count too. Only recipes your character knows in the open profession are used, one step deep. Shared materials are never counted twice.
+- **Essence conversions count**: lesser and greater essences convert by right-click (3 lesser = 1 greater, 1 greater = 3 lesser), so a recipe that needs one kind also counts the other.
 - **Remembers your alts**: each character records its bags and bank, so your other characters' mats count too. An alt's data is as fresh as its last login.
 
 ## Install
@@ -66,6 +67,7 @@ Most players only need the Options page. Developers can change the defaults in `
 | `PROFESSIONS` | `{ Enchanting = true, Tailoring = true }` | Supported professions and whether each is on under Auto. |
 | `SOURCES` | `{ bank = true, alts = true, gbank = false }` | Default source settings before you change them in Options. |
 | `EXPAND_INTERMEDIATES` | `true` | Count reagents that you can craft from raw materials (bolts of cloth). |
+| `ESSENCE_CONVERSION` | `true` | Count lesser/greater essence conversions. |
 | `REAGENT_SOURCES` | `true` | Show the "Crafts:" line under the reagents. |
 | `COLOR` | `"ffc29bff"` | Colour of the `[N]` count and tooltip headings (light purple). |
 | `SOURCE_COLORS` | bank `"ffc29bff"`, alts `"ff69ccf0"`, gbank `"ff8ce08c"` | Colour of each source in the "Crafts:" line. |

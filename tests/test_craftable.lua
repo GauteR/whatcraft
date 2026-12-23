@@ -78,6 +78,26 @@ assert_eq(dup[10].reagents[1].id, 20, "index: first recipe per output wins")
 -- the index feeds Count
 assert_eq(C.Count({ { id = 10, count = 1 } }, { [20] = 6 }, idx), 3, "index works in Count")
 
+-- Essence conversions (right-click, not a recipe): 3 lesser = 1 greater, 1 greater = 3 lesser
+local conv = C.BuildIntermediates(C.EssenceRecipes({ { lesser = 11174, greater = 11175 } }))
+assert_eq(conv[11175].yield, 1, "conversion: greater yield 1")
+assert_eq(conv[11175].reagents[1].id .. "x" .. conv[11175].reagents[1].count, "11174x3", "conversion: greater from 3 lesser")
+assert_eq(conv[11174].yield, 3, "conversion: lesser yield 3")
+assert_eq(conv[11174].reagents[1].id .. "x" .. conv[11174].reagents[1].count, "11175x1", "conversion: lesser from 1 greater")
+local needLesser = { { id = 11174, count = 1 } }
+assert_eq(C.Count(needLesser, { [11174] = 3 }, conv), 3, "3 lesser, no greater")
+assert_eq(C.Count(needLesser, { [11174] = 3, [11175] = 2 }, conv), 9, "3 lesser + 2 greater = 9 crafts")
+assert_eq(C.Count(needLesser, { [11175] = 2 }, conv), 6, "greater only -> lesser")
+assert_eq(C.Count({ { id = 11175, count = 1 } }, { [11174] = 7 }, conv), 2, "lesser only -> greater")
+assert_eq(C.Count({ { id = 11174, count = 2 }, { id = 11175, count = 1 } }, { [11174] = 3, [11175] = 2 }, conv), 1,
+  "recipe needing both: held greater is not also spent on conversions")
+assert_eq(next(C.EssenceRecipes(nil)), nil, "no pairs -> no recipes")
+-- an existing real recipe for the same item wins over the conversion
+local mixed = C.EssenceRecipes({ { lesser = 11174, greater = 11175 } })
+table.insert(mixed, 1, { outputItemID = 11175, yield = 1, reagents = { { id = 99, count = 1 } } })
+local merged = C.BuildIntermediates(mixed)
+assert_eq(merged[11175].reagents[1].id, 99, "real recipe wins")
+
 if failures > 0 then
   print(string.format("%d failure(s)", failures))
   os.exit(1)
