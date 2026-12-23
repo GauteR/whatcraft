@@ -84,6 +84,20 @@ assert_eq(b.extra, 2, "extra = total - bags")
 db.characters["Alice-Realm"] = { bags = { [1] = 10, [2] = 5 }, bank = {} }
 assert_eq(S.Breakdown(reagents, db, { char = "Alice-Realm" }).extra, 0, "everything in bags -> extra 0")
 
+-- Intermediate crafts pass through Breakdown and Contributions (bolt 10 = 2 x cloth 20)
+local bolt = { [10] = { reagents = { { id = 20, count = 2 } }, yield = 1 } }
+local needBolt = { { id = 10, count = 1 } }
+db = S.EnsureDB({})
+db.characters["Alice-Realm"] = { bags = { [20] = 4 }, bank = { [20] = 2 } }
+b = S.Breakdown(needBolt, db, { char = "Alice-Realm" }, bolt)
+assert_eq(b.bags, 2, "breakdown bags expands bolts")
+assert_eq(b.bank, 1, "breakdown bank expands bolts")
+assert_eq(b.total, 3, "breakdown total expands bolts")
+assert_eq(S.Breakdown(needBolt, db, { char = "Alice-Realm" }).total, 0, "breakdown without map unchanged")
+local ci = S.Contributions(needBolt, db, { char = "Alice-Realm" }, bolt)
+assert_eq(ci.total, 3, "contributions total expands bolts")
+assert_eq(ci.parts[1].key .. ci.parts[1].count .. ci.parts[2].key .. ci.parts[2].count, "bags2bank1", "contributions per source")
+
 -- Forget
 S.Forget(db, "Bob-Realm")
 assert_eq(db.characters["Bob-Realm"], nil, "Forget removes character")

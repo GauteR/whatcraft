@@ -25,6 +25,37 @@ assert_eq(C.Count({ { id = 1, count = 0 } }, { [1] = 9 }), 0, "zero needed ignor
 assert_eq(C.Count({ { ids = { 1, 2 }, count = 2 } }, { [1] = 1, [2] = 3 }), 2, "ids pooled")
 assert_eq(C.Count({ { ids = { 1, 2 }, count = 2 }, { id = 3, count = 1 } }, { [1] = 4, [3] = 1 }), 1, "ids + plain reagent")
 
+-- Intermediate crafts: a reagent with a known sub-recipe is covered by crafting it from raw mats.
+-- Items: 10 = bolt (made from 2 x cloth 20, yield 1), 30 = thread, 40 = other raw mat.
+local bolt = { [10] = { reagents = { { id = 20, count = 2 } }, yield = 1 } }
+local needBolts = { { id = 10, count = 2 } }
+assert_eq(C.Count(needBolts, { [20] = 8 }, bolt), 2, "loose cloth only -> crafts bolts (8 cloth = 4 bolts = 2 crafts)")
+assert_eq(C.Count(needBolts, { [20] = 8 }), 0, "no intermediates map -> old behaviour")
+assert_eq(C.Count(needBolts, { [20] = 8 }, {}), 0, "empty intermediates map -> old behaviour")
+assert_eq(C.Count(needBolts, { [10] = 2, [20] = 4 }, bolt), 2, "held bolts plus craftable bolts add up")
+assert_eq(C.Count(needBolts, { [10] = 4 }, bolt), 2, "held bolts only, intermediates map given")
+assert_eq(C.Count(needBolts, { [20] = 3 }, bolt), 0, "not enough cloth for the missing bolts -> 0")
+assert_eq(C.Count(needBolts, {}, bolt), 0, "nothing in stock -> 0")
+-- yield above one rounds the crafts needed up
+local yield2 = { [10] = { reagents = { { id = 20, count = 3 } }, yield = 2 } }
+assert_eq(C.Count({ { id = 10, count = 3 } }, { [20] = 6 }, yield2), 1, "yield 2: 3 bolts needs 2 crafts = 6 cloth")
+assert_eq(C.Count({ { id = 10, count = 3 } }, { [20] = 5 }, yield2), 0, "yield 2: 5 cloth is not enough for 3 bolts")
+assert_eq(C.Count({ { id = 10, count = 1 } }, { [20] = 6 }, yield2), 4, "yield 2: 6 cloth = 2 crafts = 4 bolts")
+-- the recipe's own raw reagents limit the count too
+assert_eq(C.Count({ { id = 10, count = 1 }, { id = 30, count = 1 } }, { [20] = 8, [30] = 2 }, bolt), 2, "thread limits")
+-- quality variants pool for reagents and sub-reagents
+local pooled = { [10] = { reagents = { { ids = { 21, 22 }, count = 2 } }, yield = 1 } }
+assert_eq(C.Count(needBolts, { [21] = 3, [22] = 5 }, pooled), 2, "sub-reagent ids pooled")
+assert_eq(C.Count({ { ids = { 10, 11 }, count = 2 } }, { [11] = 2, [20] = 2 }, bolt), 1, "reagent ids: held variant plus crafted")
+-- raw mats shared by two reagents are not counted twice
+local shared = {
+  { id = 10, count = 1 }, -- bolt, 2 cloth each
+  { id = 20, count = 2 }, -- cloth itself
+}
+assert_eq(C.Count(shared, { [20] = 8 }, bolt), 2, "shared cloth: n crafts need 4n cloth, 8 cloth -> 2")
+assert_eq(C.Count(shared, { [20] = 7 }, bolt), 1, "shared cloth: 7 cloth -> 1")
+assert_eq(C.Count(shared, { [10] = 1, [20] = 6 }, bolt), 2, "shared cloth with a held bolt")
+
 if failures > 0 then
   print(string.format("%d failure(s)", failures))
   os.exit(1)

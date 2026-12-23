@@ -115,14 +115,15 @@ function S.Pool(db, ctx)
   return out
 end
 
-function S.Breakdown(reagents, db, ctx)
+-- `intermediates` (optional): see Craftable.Count.
+function S.Breakdown(reagents, db, ctx, intermediates)
   local out = { enabled = {} }
   for _, key in ipairs(SOURCES) do
     out.enabled[key] = db.settings[key] and true or false
-    out[key] = WhatCraft.Craftable.Count(reagents, S.ForSource(db, key, ctx))
+    out[key] = WhatCraft.Craftable.Count(reagents, S.ForSource(db, key, ctx), intermediates)
   end
-  out.bags = WhatCraft.Craftable.Count(reagents, S.ForSource(db, "bags", ctx))
-  out.total = WhatCraft.Craftable.Count(reagents, S.Pool(db, ctx))
+  out.bags = WhatCraft.Craftable.Count(reagents, S.ForSource(db, "bags", ctx), intermediates)
+  out.total = WhatCraft.Craftable.Count(reagents, S.Pool(db, ctx), intermediates)
   -- What the stored sources add beyond the bags (the game already shows the bag count).
   out.extra = math.max(0, out.total - out.bags)
   return out
@@ -131,8 +132,9 @@ end
 -- The pooled crafts (own bags plus enabled sources) and what each source adds to them, adding the
 -- sources in order: bags, then bank, alts, gbank. The additions sum to the total.
 -- Returns { total = n, parts = { { key = "bags"|"bank"|..., count = n }, ... } } (zero parts left out), nil if none.
-function S.Contributions(reagents, db, ctx)
-  local Count = WhatCraft.Craftable.Count
+function S.Contributions(reagents, db, ctx, intermediates)
+  local Raw = WhatCraft.Craftable.Count
+  local function Count(r, stock) return Raw(r, stock, intermediates) end
   local stock = S.ForSource(db, "bags", ctx)
   local previous = Count(reagents, stock)
   local parts = {}
