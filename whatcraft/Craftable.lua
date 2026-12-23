@@ -67,7 +67,9 @@ local function Feasible(reagents, stock, intermediates, n)
     local sub = Recipe(r, intermediates)
     local need = r.count * n
     if sub then
-      local deficit = need - Have(r, stock)
+      local held = Have(r, stock)
+      add(r, math.min(need, held)) -- held units are used first and are not free for conversions
+      local deficit = need - held
       if deficit > 0 then
         local crafts = math.ceil(deficit / math.max(1, sub.yield or 1))
         for _, s in ipairs(sub.reagents or {}) do add(s, (s.count or 0) * crafts) end
@@ -84,14 +86,16 @@ end
 
 -- Returns nil when no reagent has a sub-recipe (the plain count applies).
 function C.CountExpanded(reagents, stock, intermediates)
-  local any, total = false, 0
+  local any, total, maxYield = false, 0, 1
   for _, r in ipairs(reagents) do
     if (r.count or 0) <= 0 then return 0 end
     if Recipe(r, intermediates) then any = true end
   end
+  for _, sub in pairs(intermediates) do maxYield = math.max(maxYield, sub.yield or 1) end
   if not any then return nil end
   for _, v in pairs(stock) do total = total + v end
-  local lo, hi = 0, total -- every craft consumes at least one item
+  -- every craft consumes at least one item, and a conversion turns one item into up to maxYield
+  local lo, hi = 0, total * maxYield
   while lo < hi do
     local mid = math.floor((lo + hi + 1) / 2)
     if Feasible(reagents, stock, intermediates, mid) then lo = mid else hi = mid - 1 end
@@ -108,6 +112,28 @@ function C.BuildIntermediates(recipes)
     if id and out[id] == nil and type(r.reagents) == "table" and #r.reagents > 0 then
       out[id] = { reagents = r.reagents, yield = math.max(1, r.yield or 1) }
     end
+  end
+  return out
+end
+
+-- Lesser/greater essence pairs. The client converts them by right-click (3 lesser = 1 greater,
+-- 1 greater = 3 lesser), which is not a recipe, so RecipeList cannot find it. Item ids per essence type:
+-- magic, astral, mystic, nether, eternal, planar.
+C.ESSENCE_PAIRS = {
+  { lesser = 10938, greater = 10939 },
+  { lesser = 10998, greater = 11082 },
+  { lesser = 11134, greater = 11135 },
+  { lesser = 11174, greater = 11175 },
+  { lesser = 16202, greater = 16203 },
+  { lesser = 22447, greater = 22446 },
+}
+
+-- pairs -> recipe list for BuildIntermediates (both directions).
+function C.EssenceRecipes(pairs_)
+  local out = {}
+  for _, p in ipairs(pairs_ or {}) do
+    out[#out + 1] = { outputItemID = p.greater, yield = 1, reagents = { { id = p.lesser, count = 3 } } }
+    out[#out + 1] = { outputItemID = p.lesser, yield = 3, reagents = { { id = p.greater, count = 1 } } }
   end
   return out
 end
