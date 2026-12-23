@@ -9,6 +9,7 @@ WhatCraft.Config = {
   SLASH_COMMAND = "/whatcraft",
   COLOR = "ffc29bff", -- light purple: the row count and tooltip headings
   SOURCE_COLORS = { bank = "ffc29bff", alts = "ff69ccf0", gbank = "ff8ce08c" }, -- reagent lines only
+  EXPAND_INTERMEDIATES = true, -- feature flag: count reagents that can be crafted (bolts of cloth) from raw mats
   REAGENT_SOURCES = true, -- feature flag: source line under the reagents
   -- Defaults only; the user value lives in WhatCraftDB.settings.
   SOURCES = { bank = true, alts = true, gbank = false },

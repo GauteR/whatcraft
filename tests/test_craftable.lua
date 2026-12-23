@@ -56,6 +56,28 @@ assert_eq(C.Count(shared, { [20] = 8 }, bolt), 2, "shared cloth: n crafts need 4
 assert_eq(C.Count(shared, { [20] = 7 }, bolt), 1, "shared cloth: 7 cloth -> 1")
 assert_eq(C.Count(shared, { [10] = 1, [20] = 6 }, bolt), 2, "shared cloth with a held bolt")
 
+-- BuildIntermediates: output item -> { reagents, yield } from schematic-like recipes
+local recipes = {
+  { outputItemID = 10, yield = 1, reagents = { { id = 20, count = 2 } } },
+  { outputItemID = 11, yield = 2, reagents = { { ids = { 21, 22 }, count = 3 } } },
+  { outputItemID = nil, yield = 1, reagents = { { id = 20, count = 1 } } }, -- enchant: no output item
+  { outputItemID = 12, yield = 1, reagents = {} }, -- no reagents: skipped
+}
+local idx = C.BuildIntermediates(recipes)
+assert_eq(idx[10].yield, 1, "index: yield")
+assert_eq(idx[10].reagents[1].id, 20, "index: reagents kept")
+assert_eq(idx[11].yield, 2, "index: yield 2")
+assert_eq(idx[12], nil, "index: recipe without reagents skipped")
+assert_eq(next(C.BuildIntermediates({ recipes[3] })), nil, "index: recipe without output item skipped")
+assert_eq(next(C.BuildIntermediates(nil)), nil, "index: nil input -> empty")
+local dup = C.BuildIntermediates({
+  { outputItemID = 10, yield = 1, reagents = { { id = 20, count = 2 } } },
+  { outputItemID = 10, yield = 1, reagents = { { id = 99, count = 9 } } },
+})
+assert_eq(dup[10].reagents[1].id, 20, "index: first recipe per output wins")
+-- the index feeds Count
+assert_eq(C.Count({ { id = 10, count = 1 } }, { [20] = 6 }, idx), 3, "index works in Count")
+
 if failures > 0 then
   print(string.format("%d failure(s)", failures))
   os.exit(1)

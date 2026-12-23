@@ -16,3 +16,4 @@ Scope: **World of Warcraft: Forever** (`Interface: 16001`). Generic terms are in
 | **Frozen bank** | The bank cannot be read when closed, so the last snapshot from the open bank is kept. |
 | **Profession mode** | `auto` (follow `Config.PROFESSIONS`), `on` or `off`, per profession, in `WhatCraftDB.settings.professions`. |
 | **Intermediate craft** | A reagent that is itself craftable (for example a bolt of cloth from loose cloth). With a known sub-recipe, `Craftable.Count` covers missing units by crafting them one level deep; raw mats are shared across all reagents of the recipe, so nothing is counted twice. |
+| **Intermediate index** | `Craftable.BuildIntermediates`: known recipes of the open profession keyed by output item, built lazily in `RecipeList.lua` and dropped on `TRADE_SKILL_LIST_UPDATE`. Gated by `Config.EXPAND_INTERMEDIATES`. |
