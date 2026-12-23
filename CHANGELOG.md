@@ -5,6 +5,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-23
+
+### Changed
+
+- Update Config.lua
+
+### Fixed
+
+- read the reagent bag as a player bag, not as bank
+
 ## [1.2.0] - 2026-12-22
 
 ### Changed
