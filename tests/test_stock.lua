@@ -180,6 +180,20 @@ local paint2 = function(key, text) return "<" .. key .. ">" .. text .. "</>" end
 assert_eq(S.FormatContributions({ total = 2, parts = { { key = "bank", count = 2 } } }, "T", lbl, paint2),
   "T: <bank>bank: 2</>", "paints each source")
 
+-- Vendor materials pass through Breakdown and Contributions (thread 3 is sold by vendors)
+local thread = { [3] = true }
+local needThread = { { id = 20, count = 2 }, { id = 3, count = 1 } }
+db = S.EnsureDB({})
+db.characters["Alice-Realm"] = { bags = { [20] = 4 }, bank = { [20] = 2 } }
+b = S.Breakdown(needThread, db, { char = "Alice-Realm" }, nil, thread)
+assert_eq(b.bags, 2, "breakdown bags ignores vendor reagent")
+assert_eq(b.bank, 1, "breakdown bank ignores vendor reagent")
+assert_eq(b.total, 3, "breakdown total ignores vendor reagent")
+assert_eq(S.Breakdown(needThread, db, { char = "Alice-Realm" }).total, 0, "breakdown without vendor set unchanged")
+local cv = S.Contributions(needThread, db, { char = "Alice-Realm" }, nil, thread)
+assert_eq(cv.total, 3, "contributions total ignores vendor reagent")
+assert_eq(cv.parts[1].key .. cv.parts[1].count .. cv.parts[2].key .. cv.parts[2].count, "bags2bank1", "contributions parts add up to the total")
+
 if failures > 0 then
   print(string.format("%d failure(s)", failures))
   os.exit(1)
