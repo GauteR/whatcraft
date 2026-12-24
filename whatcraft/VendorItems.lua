@@ -3,7 +3,8 @@ WhatCraft.VendorItems = {}
 local V = WhatCraft.VendorItems
 
 -- Items every trainer or general vendor always sells. Counted as unlimited stock (Craftable.Count `vendor`).
--- Item ids: check in game with GetItemInfo before adding one.
+-- Item ids: all verified in game 2026-12-24 with C_Item.GetItemInfo (the global GetItemInfo does not exist on
+-- Forever). Check a new id the same way before adding it.
 V.ITEMS = {
   { id = 2320, name = "Coarse Thread" },
   { id = 2321, name = "Fine Thread" },
