@@ -5,6 +5,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-23
+
+### Added
+
+- count lesser/greater essence conversions (#27) (#28)
+- wire intermediate crafts index into recipe list (#15) (#25)
+- expand intermediate crafts in Craftable.Count (#15) (#24)
+
+### Changed
+
+- sync agent skills and rules
+
 ## [1.2.2] - 2026-12-23
 
 ### Changed

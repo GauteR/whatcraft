@@ -70,8 +70,12 @@ local function Intermediates()
   return intermediates
 end
 
+local function Vendor()
+  return Config.VENDOR_INFINITE and WhatCraft.VendorItems.Set() or nil
+end
+
 local function Breakdown(recipeID)
-  return Stock.Breakdown(Reagents(recipeID), WhatCraft.GetDB(), WhatCraft.Context(), Intermediates())
+  return Stock.Breakdown(Reagents(recipeID), WhatCraft.GetDB(), WhatCraft.Context(), Intermediates(), Vendor())
 end
 
 local function DataOf(row)
@@ -243,7 +247,7 @@ local function UpdateSourceLine(form)
     local reagents = RecipeReagents(form)
     if #reagents > 0 then
       -- Crafts from the pooled mats and what each source adds to them.
-      local c = Stock.Contributions(reagents, WhatCraft.GetDB(), WhatCraft.Context(), Intermediates())
+      local c = Stock.Contributions(reagents, WhatCraft.GetDB(), WhatCraft.Context(), Intermediates(), Vendor())
       text = Stock.FormatContributions(c, WhatCraft:T("CRAFTS"), function(key) return WhatCraft:T("SOURCE_" .. key) end,
         function(key, part) return "|c" .. (Config.SOURCE_COLORS[key] or Config.COLOR) .. part .. "|r" end)
     end

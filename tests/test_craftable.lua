@@ -98,6 +98,23 @@ table.insert(mixed, 1, { outputItemID = 11175, yield = 1, reagents = { { id = 99
 local merged = C.BuildIntermediates(mixed)
 assert_eq(merged[11175].reagents[1].id, 99, "real recipe wins")
 
+-- Vendor materials (4th argument): items vendors always sell never limit the count.
+local vendor = { [3] = true, [4] = true }
+local withThread = { { id = 1, count = 2 }, { id = 3, count = 1 } }
+assert_eq(C.Count(withThread, { [1] = 6 }, nil, vendor), 3, "vendor reagent with none in stock does not limit")
+assert_eq(C.Count(withThread, { [1] = 6 }), 0, "no vendor set -> old behaviour")
+assert_eq(C.Count(withThread, { [1] = 6 }, nil, {}), 0, "empty vendor set -> old behaviour")
+assert_eq(C.Count(withThread, { [1] = 1 }, nil, vendor), 0, "other reagents still limit")
+assert_eq(C.Count({ { id = 3, count = 1 }, { id = 4, count = 2 } }, {}, nil, vendor), 0, "only vendor reagents -> 0 (no count shown)")
+assert_eq(C.Count({ { ids = { 5, 3 }, count = 1 }, { id = 1, count = 1 } }, { [1] = 4 }, nil, vendor), 4, "ids with one vendor id is vendor-supplied")
+assert_eq(C.Count({ { ids = { 5, 6 }, count = 1 }, { id = 1, count = 1 } }, { [1] = 4 }, nil, vendor), 0, "ids with no vendor id still limit")
+-- expanded path: thread is a plain reagent next to a craftable bolt
+assert_eq(C.Count({ { id = 10, count = 2 }, { id = 3, count = 1 } }, { [20] = 8 }, bolt, vendor), 2, "vendor thread beside crafted bolts")
+-- vendor item as sub-reagent of an intermediate
+local boltThread = { [10] = { reagents = { { id = 20, count = 2 }, { id = 3, count = 1 } }, yield = 1 } }
+assert_eq(C.Count(needBolts, { [20] = 8 }, boltThread, vendor), 2, "vendor sub-reagent of a conversion does not limit")
+assert_eq(C.Count(needBolts, { [20] = 8 }, boltThread), 0, "vendor sub-reagent limits without the set")
+
 if failures > 0 then
   print(string.format("%d failure(s)", failures))
   os.exit(1)
