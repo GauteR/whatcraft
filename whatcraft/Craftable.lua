@@ -9,10 +9,25 @@ local C = WhatCraft.Craftable
 -- intermediates (optional): { [itemID] = { reagents = { ...same shape... }, yield = n } }. A reagent whose
 -- item has an entry here can also be covered by crafting it (one level) from its sub-reagents. Raw mats are
 -- shared by every reagent of the recipe, so the count is the largest n whose total raw demand fits the stock.
-function C.Count(reagents, stock, intermediates)
+--
+-- vendor (optional): { [itemID] = true } of items vendors always sell. They are treated as unlimited: they never
+-- limit the count, in the recipe or in the sub-recipes of intermediates. A recipe made only of such items
+-- has no limit, so it counts 0 (nothing to show).
+function C.Count(reagents, stock, intermediates, vendor)
   if type(reagents) ~= "table" or type(stock) ~= "table" then return 0 end
+  if type(vendor) == "table" and next(vendor) ~= nil then
+    local kept = {}
+    for _, r in ipairs(reagents) do
+      if (r.count or 0) <= 0 then return 0 end
+      if not C.IsVendor(r, vendor) then kept[#kept + 1] = r end
+    end
+    if #kept == 0 then return 0 end
+    reagents = kept
+  else
+    vendor = nil
+  end
   if type(intermediates) == "table" and next(intermediates) ~= nil then
-    local n = C.CountExpanded(reagents, stock, intermediates)
+    local n = C.CountExpanded(reagents, stock, intermediates, vendor)
     if n ~= nil then return n end
   end
   local best
@@ -29,6 +44,18 @@ function C.Count(reagents, stock, intermediates)
     if best == nil or n < best then best = n end
   end
   return best or 0
+end
+
+-- True when the reagent (or any of its quality variants) is an item vendors always sell.
+function C.IsVendor(r, vendor)
+  if not vendor then return false end
+  if r.ids then
+    for _, id in ipairs(r.ids) do
+      if vendor[id] then return true end
+    end
+    return false
+  end
+  return vendor[r.id] == true
 end
 
 local function Key(r)
@@ -56,9 +83,10 @@ local function Recipe(r, intermediates)
 end
 
 -- True when n crafts fit the stock.
-local function Feasible(reagents, stock, intermediates, n)
+local function Feasible(reagents, stock, intermediates, n, vendor)
   local demand, sample = {}, {}
   local function add(r, amount)
+    if C.IsVendor(r, vendor) then return end -- bought on demand
     local k = Key(r)
     demand[k] = (demand[k] or 0) + amount
     sample[k] = r
@@ -85,7 +113,7 @@ local function Feasible(reagents, stock, intermediates, n)
 end
 
 -- Returns nil when no reagent has a sub-recipe (the plain count applies).
-function C.CountExpanded(reagents, stock, intermediates)
+function C.CountExpanded(reagents, stock, intermediates, vendor)
   local any, total, maxYield = false, 0, 1
   for _, r in ipairs(reagents) do
     if (r.count or 0) <= 0 then return 0 end
@@ -98,7 +126,7 @@ function C.CountExpanded(reagents, stock, intermediates)
   local lo, hi = 0, total * maxYield
   while lo < hi do
     local mid = math.floor((lo + hi + 1) / 2)
-    if Feasible(reagents, stock, intermediates, mid) then lo = mid else hi = mid - 1 end
+    if Feasible(reagents, stock, intermediates, mid, vendor) then lo = mid else hi = mid - 1 end
   end
   return lo
 end
